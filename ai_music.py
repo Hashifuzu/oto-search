@@ -185,30 +185,99 @@ class Discovery:
     """Start requests as soon as the title is known. Only reuse exact query matches."""
     def __init__(self,profile,stop):
         self.profile,self.stop=profile,stop
+        self.on_match=None
+        self.reader=None
+        self.lock=threading.Lock()
         self.jobs={}
         self.pool=futures.ThreadPoolExecutor(6)
+        # Scans are independent of the workers waiting on catalogue and ranking jobs.
+        self.scans=futures.ThreadPoolExecutor(4)
+        self.early={}
+        self.files={}
     def submit(self,k,fn,*args):
         check(self.stop)
-        if k not in self.jobs:self.jobs[k]=self.pool.submit(fn,*args)
-        return self.jobs[k]
+        with self.lock:
+            if k not in self.jobs:self.jobs[k]=self.pool.submit(fn,*args)
+            return self.jobs[k]
     def web(self,m,songs,games,albums):
         import web_search
         k=('web',tuple(web_search.queries(m,songs,games,albums).items()))
-        return self.submit(k,web_search.search,self.profile,self.stop,m,songs,games,albums)
+        def first_match(rows):
+            if not self.on_match:return
+            for item in rows:
+                if not re.search('flac|lossless|ロスレス',item['name']+' '+item['url'],re.I):continue
+                if not any(mentions(item['name'],s) for s in songs):continue
+                self.early.setdefault(k,{})[item['url']]=item
+                self.file(item,m,songs,games,albums)
+                break
+        return self.submit(k,web_search.search,self.profile,self.stop,m,songs,games,albums,first_match)
+    def file(self,item,m,songs,games,albums):
+        import web_files
+        k=(item['url'],m['artist'],m.get('duration'),tuple(songs),tuple(games),tuple(albums))
+        def inspect():
+            check(self.stop)
+            t=web_files.inspect(item,self.stop,m,songs,games+albums)
+            if t:self.emit(t)
+            return t
+        with self.lock:
+            check(self.stop)
+            if k not in self.files:self.files[k]=self.scans.submit(inspect)
+            return self.files[k]
     def archive(self,m,songs,games,albums):
         k=('ia',m['artist'],tuple(songs[:2]),tuple(games[:1]),tuple(albums[:2]))
         return self.submit(k,archive_candidates,songs,games,albums,m)
+    def read(self,url,track=None):
+        check(self.stop)
+        if self.reader:
+            data=self.reader.read(url,self.stop,track)
+            if data is False:raise Invalid('Katalog perlu diperiksa manual.')
+            if data is not None:return data
+        return inspect_page(self.profile,self.stop,url,track)
     def page(self,url):
-        return self.submit(('kh',url),inspect_page,self.profile,self.stop,url)
+        return self.submit(('kh',url),self.read,url)
+    def scan_web(self,m,songs,games,albums):
+        k=('verify',m['title'],m['artist'],m.get('duration'),tuple(songs),tuple(games),tuple(albums))
+        return self.submit(k,web_lookup,m,songs,games,albums,self.profile,self.stop,lambda *_:None,self)
+    def emit(self,t):
+        if t and self.on_match and not self.stop.is_set():self.on_match(t)
+    def album(self,a,m,songs,games,albums):
+        k=('album',a['url'],tuple(songs),tuple(games),tuple(albums),m['duration'])
+        def inspect():
+            t=inspect_album(a,self.read,songs,games,albums,m,self.stop)
+            self.emit(t)
+            return t
+        return self.submit(k,inspect)
+    def priority_album(self,job,m,songs,games,albums):
+        # An exact game/album heading can be checked while the other sites load.
+        if self.stop.is_set() or not self.on_match:return
+        try:
+            choices=[]
+            for name,url,row in job.result()['rows']:
+                if not kh.valid_album(url):continue
+                k=key(name)
+                if k in [key(h) for h in albums if len(key(h))>=5] or any(
+                    k in (key(g)+'originalsoundtrack',key(g)+'vocalcd',key(g)+'completevocalcollection')
+                    for g in games if len(key(g))>=3):
+                    choices.append((name,url))
+            if len(choices)==1:
+                name,url=choices[0]
+                self.album(dict(name=name,url=url),m,songs,games,albums)
+        except (Cancelled,Invalid,RuntimeError,OSError,ValueError,KeyError):return
     def start(self,d):
         songs,games,albums=context(d)
         if not songs:return
+        queries=album_queries(songs,games,albums)
+        for url in reversed(queries):
+            job=self.page(url)
+            if 'type=album' in url:
+                job.add_done_callback(lambda done:self.priority_album(done,d['m'],songs,games,albums))
         self.web(d['m'],songs,games,albums)
+        if self.on_match:self.scan_web(d['m'],songs,games,albums)
         self.archive(d['m'],songs,games,albums)
-        for url in album_queries(songs,games,albums):self.page(url)
         self.submit('model',load_model)
     def close(self):
         self.pool.shutdown(wait=False,cancel_futures=True)
+        self.scans.shutdown(wait=False,cancel_futures=True)
 
 def catalogue(d,profile,stop,report,pre=None):
     m=d['m']
@@ -234,11 +303,13 @@ def catalogue(d,profile,stop,report,pre=None):
     def examine(a):
         check(stop)
         if a['source']=='KHInsider':
-            t=inspect_album(a,read,songs,games,albums,m,stop)
+            t=pre.album(a,m,songs,games,albums).result() if pre else inspect_album(a,read,songs,games,albums,m,stop)
             return [t] if t else []
         rows=sources.archive_files(engine.fetch,key,m,a['url'].split('/')[-1])
         tracks=[t for t in engine.rank(m,rows) if t['flac'].get('ready')]
-        for t in tracks:t['links']=engine.links(m,t)
+        for t in tracks:
+            t['links']=engine.links(m,t)
+            if pre:pre.emit(t)
         return tracks
     # Check independent sources in parallel. Consume each in relevance order.
     groups=[[a for a in ranked if a['source']==src][:limit] for src,limit in [('KHInsider',4),('Internet Archive',3)]]
@@ -282,8 +353,11 @@ def web_lookup(m,songs,games,albums,profile,stop,report,pre=None):
         hint=any(mentions(a['name'],s) for s in games+albums)
         audio=bool(re.search(r'(?i)flac|lossless|ロスレス',text))
         return 3*int(audio)+2*int(exact)+int(hint)
-    pages=[]
+    # Count speculative checks against the same six-page budget.
+    k=('web',tuple(web_search.queries(m,songs,games,albums).items()))
+    pages=[dict(x) for x in pre.early.get(k,{}).values()] if pre else []
     for a in sorted(ranked,key=priority,reverse=True):
+        if any(x['url']==a['url'] for x in pages):continue
         if sum(x['source']==a['source'] for x in pages)>=2:continue
         if len(pages)>=10:break
         if not any(mentions(a['name']+' '+a['extra']+' '+a['url'],s) for s in songs+games+albums[:1]):continue
@@ -291,7 +365,7 @@ def web_lookup(m,songs,games,albums,profile,stop,report,pre=None):
     report('Memeriksa tautan FLAC di situs publik…')
     def scan(item):
         try:
-            t=web_files.inspect(item,stop,m,songs,games+albums)
+            t=pre.file(item,m,songs,games,albums).result() if pre else web_files.inspect(item,stop,m,songs,games+albums)
             return t,'FLAC terverifikasi' if t else 'Cek manual'
         except Cancelled:raise
         except Exception:return None,'Belum bisa diperiksa'
@@ -318,7 +392,9 @@ def research(d,profile,stop,report,mode='catalogue',pre=None):
     ranked,checks,errors,found=[],[],[],[]
     web=None
     with futures.ThreadPoolExecutor(2) as pool:
-        web_job=pool.submit(web_lookup,m,songs,games,albums,profile,stop,report,pre) if mode in ('all','web') else None
+        web_job=None
+        if mode in ('all','web'):
+            web_job=pre.scan_web(m,songs,games,albums) if pre else pool.submit(web_lookup,m,songs,games,albums,profile,stop,report,pre)
         album_job=pool.submit(catalogue,d,profile,stop,report,pre) if mode!='web' else None
         if web_job:
             try:web,errors,found=web_job.result()
@@ -349,14 +425,15 @@ def research(d,profile,stop,report,mode='catalogue',pre=None):
     d['ai']=dict(count=len(ranked),checked=len(checks),found=len(found),errors=unique(errors),leads=checks[:5],web=web,mode=mode)
     return d
 
+def direct(t):
+    f=t.get('flac',{})
+    return f.get('ready') or (f.get('source')=='KHInsider' and
+        (t.get('ai_verified') or (t.get('archive'),str(t.get('track')),t['title']) in kh.FEATURED))
+
 def merge_results(d,initial):
     """Keep visible indices stable for save and download while later matches arrive."""
     def identity(t):
         return t.get('url',''),str(t.get('track','')),key(t['title'])
-    def direct(t):
-        f=t.get('flac',{})
-        return f.get('ready') or (f.get('source')=='KHInsider' and
-            (t.get('ai_verified') or (t.get('archive'),str(t.get('track')),t['title']) in kh.FEATURED))
     first=identity(d['results'][0]) if d['results'] else None
     rows=list(initial)
     positions={identity(t):i for i,t in enumerate(rows)}
@@ -365,7 +442,8 @@ def merge_results(d,initial):
         if k not in positions:
             positions[k]=len(rows)
             rows.append(t)
-        elif not direct(rows[positions[k]]) or (t.get('ai_verified') and direct(t)):
+        elif (not direct(rows[positions[k]]) or (t.get('ai_verified') and direct(t))
+              or (rows[positions[k]].get('recent_at') and direct(t))):
             rows[positions[k]]=t
     d['results']=rows
     candidates=[i for i,t in enumerate(rows) if direct(t)]

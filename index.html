@@ -2,100 +2,182 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data: https://*.mzstatic.com; media-src https://*.itunes.apple.com https://*.mzstatic.com; connect-src https://*.itunes.apple.com https://*.mzstatic.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>OtoSearch</title>
 <style>
-*{box-sizing:border-box} :root{color-scheme:dark;--bg:#101114;--card:#191b20;--muted:#a3a5ae;--green:#c2fa72;--line:#303139;--white:#f6f6fa}
-body{margin:0;background:var(--bg);color:var(--white);font:14px "Segoe UI Variable","Segoe UI",sans-serif;overflow-y:auto}
-::-webkit-scrollbar{width:7px}::-webkit-scrollbar-thumb{background:#36373e;border-radius:9px}
-button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;text-decoration:none;font-weight:560;transition:all .18s}
-button:hover,a:hover{color:var(--green)}button:active,a:active{transform:scale(.97)}:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-button:disabled{opacity:.5;cursor:progress}svg.ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex-shrink:0}
-.wrap{width:91%;max-width:1170px;margin:auto}
-header{height:74px;border-bottom:1px solid #28292e}
-header .wrap,.row,.actions,.title,.logo,nav,.chips,.space,.head{display:flex;align-items:center}
-header .wrap{height:100%;justify-content:space-between}
-.logo{font-weight:750;letter-spacing:-1px;font-size:23px;gap:11px;padding:0}.mark{background:var(--green);color:#111418;display:grid;place-items:center;height:34px;width:34px;border-radius:10px}.mark .ic{stroke-width:2.4;width:24px;height:24px}
-nav{gap:6px}nav button,.tools{font-weight:500;color:#b8b9c3;height:38px;border-radius:10px;padding:0 16px}
-nav .selected{background:#27292f;color:white}nav .selected .ic{color:var(--green)}
-.tools{border:1px solid #393a40;color:#e8e9ec}
-main{padding:29px 0 35px}#stage{isolation:isolate;position:relative;overflow:hidden;border:1px solid #34343e;border-radius:24px;background:radial-gradient(ellipse at 92% 90%,#47416455 0,transparent 60%),linear-gradient(108deg,#191b20 31%,#21212c 65%,#353144)}
-.intro{padding:40px 4.5% 38px;position:relative;z-index:2;pointer-events:none}
-.intro>*{pointer-events:auto;max-width:61%}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,4.6vw,64px);line-height:1.04;font-weight:700;letter-spacing:-.053em}
-.intro p{color:#bcbdc9;font-size:16px;line-height:1.5;margin:15px 0 24px}
-.green{color:var(--green)}
-form{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.18fr) auto;align-items:end;gap:12px}
-form label{display:grid;gap:8px;min-width:0;font-size:14px;color:#eeedf5;font-weight:600}
-form label small{color:#aeadbd;font-weight:400;font-size:12px;margin-left:3px}
-form label input{display:block;width:100%;height:47px;background:#111217;border:1px solid #474851;border-radius:10px;padding:0 13px;font-weight:450}
-form label input:focus{border-color:#b9eb75;box-shadow:0 0 0 3px #c2fa7211}
-input{background:none;outline:none!important;border:0;min-width:0;flex:1;font-size:15px;padding:0 3px;height:40px}
-input::placeholder{color:#93949e}
-.primary,.soft,.plain{border-radius:9px;padding:0 16px;height:40px;font-size:14px}
-.primary{background:var(--green);color:#161b11;font-weight:680}.primary:hover{background:#d6ff9c;color:#131710}
-.soft{border:1px solid #3c3d45;background:#24252c}.soft:hover,.tools:hover{background:#303139;border-color:#51525e}
-.plain{padding:0 9px;color:#b9bac4}
-form .primary{height:47px;font-size:15px;padding:0 19px}
-.row{padding:12px 14px;gap:16px;width:100%;text-align:left;justify-content:flex-start;min-height:73px;border-radius:13px}
-.row:hover{background:#22242a;color:white}.row+.row{border-top:1px solid #292a31;border-radius:0}
-.row>.ic:last-child{color:#a9abb3;margin-right:4px}.row:hover>.ic:last-child{color:var(--green)}
-.list{background:#18191e;border:1px solid #2a2c33;border-radius:17px;padding:0 5px}
-.title,.space,.head{justify-content:space-between;gap:12px}
-.title{margin:27px 0 14px}.title h2,h2{font-size:21px;letter-spacing:-.6px;font-weight:640}
-.title button{color:#b9bbc6;font-size:13px}.title button:hover{color:var(--green)}
-.art{position:absolute;right:1.7%;width:37%;max-width:390px;height:100%;top:0;display:grid;align-items:center;justify-items:center;pointer-events:none}
-.record{position:absolute;width:72%;aspect-ratio:1;right:0;border-radius:50%;background:repeating-radial-gradient(transparent 0 2px,#0006 2.5px,#ffffff14 3.3px),conic-gradient(from 0deg,#16151e,#585760 10%,#12121a 19%,#07070e 29%,#413d52 41%,#0b0a10 51%,#454050 61%,#18161e 68%,#08080d 78%,#494553 91%,#15151d);border:4px solid #121117;box-shadow:inset 0 0 0 1px #585362,0 25px 32px #0706119c;animation:spin 50s linear infinite}
-.record:before,.record:after,.mini:after,.smallart:after{content:"";position:absolute;border-radius:50%}
-.record:before{inset:32%;border:7px solid #0a0911;box-shadow:0 0 0 1px #41404e;background:radial-gradient(circle,#1a1922 0 5%,#d5c4fe 6% 26%,#14141c 27% 28%,#b39bf3 29% 64%,#cec2f1 65%)}
-.record:after{inset:48%;background:#17151e}
-.sleeve{width:66%;aspect-ratio:1;position:absolute;left:0;transform:rotate(-9deg);box-shadow:0 24px 38px #0009,2px 1px 3px #0009;overflow:hidden;border-radius:3px;outline:1px solid #efecff66;outline-offset:-1px}
-.sleeve svg,.mini svg,.smallart svg{width:100%;height:100%;display:block}
+*{box-sizing:border-box}
+:root{
+ color-scheme:dark;--paper:#0c0c0c;--ink:#f6f6f6;--muted:#adadad;--line:#333;--hover:#1a1a1a;
+ --surface:#191919;--raised:#252525;--edge:#505050;--secondary:#cbcbcb;
+ --mono:"Consolas","Liberation Mono","Courier New",monospace;
+ --rule:1.5px solid var(--edge);accent-color:var(--ink)
+}
+::selection{background:#e6e6e6;color:#111}
+img,audio{filter:grayscale(1)}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px Arial,"Yu Gothic UI",sans-serif}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#545454}
+button,input,a{font:inherit;color:inherit;border-radius:0}
+button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;text-decoration:none;font-weight:600;padding:0;transition:background-color .15s,color .15s}
+button:disabled{opacity:.55;cursor:progress}
+:focus-visible,input:focus{outline:2px solid var(--ink);outline-offset:3px}
+a:hover,button:hover,nav button:hover{color:white}
+.tools:hover,.title button:hover,.source:hover{text-decoration:underline;text-underline-offset:4px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex:none}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Arial,"Helvetica Neue",sans-serif;font-weight:700}
+h2{font-size:26px;letter-spacing:-.055em}
+.wrap{width:100%;max-width:1024px;margin-inline:auto;padding-inline:24px}
+header{border-bottom:1px solid var(--line)}
+header .wrap,nav,.title,.space,.actions,.head,.match,.lossless,.row,.readyRow,.related,.searchState,.utility,.command{display:flex;align-items:center}
+header .wrap{height:88px;gap:46px}
+.logo{background:black;width:60px;height:60px;flex:none}
+.logo img{display:block;width:100%;height:100%}
+nav{height:100%;gap:36px}
+nav button{position:relative;color:var(--muted);height:100%;font-weight:500;gap:8px}
+nav button.selected{color:white;font-weight:700}
+nav button.selected:after{position:absolute;content:"";border-bottom:2px solid var(--ink);bottom:-1px;left:0;right:0}
+.tools{margin-left:auto;font:13px var(--mono)}
+main{padding-block:28px 46px}
+#stage{isolation:isolate;position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='145' height='145'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h145v145H0z'/%3E%3C/svg%3E")}
+.intro{position:relative;width:71%;padding:31px 0 32px 4%}
+h1{font-size:clamp(56px,6.4vw,76px);letter-spacing:-.074em;line-height:1.02;margin:0 0 23px}
+form{width:100%;min-width:0}
+input{min-width:0;width:100%;height:44px;font-weight:400;font-size:15px;background:var(--paper);border:var(--rule);padding:0 14px}
+input::placeholder{color:#9c9c9c;opacity:1}
+.command{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr) auto;align-items:end;gap:12px}
+.command label{display:grid;min-width:0;gap:8px;font-size:14px;font-weight:600}
+.command small{font:12px var(--mono);color:var(--muted)}
+.command input{height:50px}
+input:hover{border-color:#888}
+input:focus{outline-offset:1px}
+.primary,.soft,.plain{padding:0 15px;height:38px;font-size:14px;white-space:nowrap}
+.primary{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}.primary:hover{background:#d8d8d8;border-color:#d8d8d8;color:#000}
+.soft{border:var(--rule);background:var(--paper)}.soft:hover,.plain:hover{background:var(--raised);color:var(--ink)}
+.plain{padding:0 9px;color:var(--secondary)}
+.command .primary{height:50px;font-size:16px;padding-inline:23px;gap:10px}
+.command .ic{width:19px;height:19px;stroke-width:2}
+.utility{gap:8px;margin-top:14px;font:12px var(--mono);color:var(--muted)}
+.utility .ic{width:15px;height:15px}
+.vinyl{display:block;position:absolute;width:38%;left:74%;top:50%;translate:0 -50%;pointer-events:none;animation:spin 32s linear infinite paused}
+#stage:has(input:focus) .vinyl,#stage[aria-busy=true] .vinyl{animation-play-state:running}
+.title,.space{justify-content:space-between;gap:12px}
+.title{margin:36px 0 15px}.title:first-child{margin-top:0}
+.title button{font:13px var(--mono)}
+.list,.panel,#otherSources{border-top:var(--rule)}
+#recent{margin-top:36px}
+.historyEmpty{padding:20px 0;color:var(--muted);font:13px var(--mono)}
+@media(max-height:670px){#recent{margin-top:22px}}
+.row{width:100%;padding:14px 8px;text-align:left;justify-content:flex-start;gap:16px;min-height:75px}
+.row,.readyRow,.related{border-bottom:1px solid var(--line)}
+.row:hover,.related:hover,.row:focus-visible{background:var(--hover);color:white}
+.row>.ic,.related>.ic{color:var(--ink);margin:0 6px}
+.row>.ic{opacity:0;transform:translateX(-4px);transition:opacity .16s,transform .16s}
+.row:is(:hover,:focus-visible)>.ic{opacity:1;transform:none}
+.catalogIndex,.duration,.tag,.info span,.muted,.note,.fileinfo,.source,.lossless p,.searchState{font-family:var(--mono)}
+.catalogIndex{width:32px;font-size:12px;color:#a3a3a3;flex:none;font-weight:400}
+.duration{font-size:12px;color:var(--muted);margin-right:11px;font-weight:400}
+.tag{font-size:12px;line-height:1;min-width:58px;padding:5px 7px;text-align:center;border:1px solid #999;font-weight:400}
+.catalog .tag{border-color:#888}
+.mini{width:43px;height:43px;overflow:hidden;position:relative;flex:none;display:grid;place-items:center;border:1px solid var(--edge)}
+.mini img,.smallart img{width:100%;height:100%;object-fit:cover}
+.info,.details,.body{flex:1;min-width:0;overflow-wrap:anywhere}
+.info strong,.info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info strong{font-size:17px;font-weight:700;letter-spacing:-.025em}
+.info span,.muted{font-size:13px;font-weight:400;color:var(--secondary)}
+.info span{margin-top:5px}
+.head{margin-bottom:22px;gap:30px;align-items:start}
+.head form{flex:1}
+.head .command input,.head .command .primary,.head>.plain{height:44px}
+.head .utility{display:none}
+.head>.plain{padding-left:0;align-self:end}
+.head .command input{font-size:15px}
+.panel{padding:22px 0 0}
+.match{gap:27px}.smallart{position:relative;overflow:hidden;width:clamp(165px,18vw,210px);aspect-ratio:1;background:var(--surface);flex:none;display:grid;place-items:center}
+.smallart .vinyl{width:88%;left:6%;animation:none}.mini .vinyl{width:94%;left:3%;animation:none}
+.details h2{font-size:clamp(26px,3.1vw,40px);letter-spacing:-.04em;line-height:1.1;margin:4px 0 8px}
+.details h2 small{font-size:18px;color:var(--muted);font-weight:500;margin-left:12px;letter-spacing:0}
+.details p{line-height:1.4;color:var(--secondary);margin:4px 0;font-size:14px}
+.actions,.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.meta{font:600 13px "Consolas",monospace;text-transform:uppercase;letter-spacing:.055em}
+.plain.saved{color:var(--ink);background:var(--raised)}
+.links a,.actions a,.actions button{font-size:13px;height:33px;padding:0 12px}.links .ic,.title .ic,.actions .ic,.source .ic{width:15px;height:15px}
+.note,.fileinfo{color:var(--muted);font-size:13px;margin-top:12px;line-height:1.55}
+.empty{text-align:center;padding:58px 20px}.empty>.ic{width:38px;height:38px}.empty h2{margin:15px 0 6px}.empty p{margin:0 0 16px;color:var(--muted)}
+.spin{width:30px;height:30px;margin:10px auto 22px;border-radius:50%;border:3px solid var(--edge);border-top-color:var(--ink);animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes fade{from{transform:translateY(6px);opacity:.3}}
-#page{animation:fade .32s ease-out}.mini,.smallart{width:48px;height:48px;border-radius:8px;flex:none;overflow:hidden;position:relative;background:#262832;display:grid;place-items:center}
-.mini .ic{width:24px;height:24px}.mini img,.smallart img{width:100%;height:100%;object-fit:cover}
-.info{flex:1;min-width:0}.info strong,.info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.info strong{font-size:15px;font-weight:600}.info span,.muted,small{font-size:13px;font-weight:400;color:var(--muted)}
-.info span{margin-top:4px}.tag{color:#babcc7;font-size:12px;background:#26272e;border:1px solid #343640;border-radius:7px;font-weight:500;padding:4px 9px}
-.head{margin-bottom:23px}.head form{flex:1;max-width:760px}.head form .primary,.head form input{height:42px}.head>.plain{align-self:end}.head form label{gap:5px}
-.panel{background:linear-gradient(115deg,#20212a,#191a1f);border:1px solid #32343e;border-radius:20px;padding:25px}
-.match{display:flex;align-items:center;gap:26px}.smallart{width:clamp(155px,19vw,235px);height:auto;aspect-ratio:1;border-radius:13px;box-shadow:0 12px 20px #0003}
-.details{flex:1;min-width:0;overflow-wrap:anywhere}
-.details h2{font-size:clamp(24px,3.3vw,42px);letter-spacing:-1px;line-height:1.17;margin:7px 0 6px}.details h2 small{font-size:19px;margin-left:10px}
-.details p{line-height:1.5;color:#c1c2cc;margin:6px 0}.actions,.chips{gap:8px;flex-wrap:wrap;margin-top:16px}
-.chips{margin:13px 0 0;gap:6px 14px}.chips span{font-size:12px;color:#c3c8cf;display:flex;align-items:center;gap:5px}.chips .ic{color:var(--green);width:14px;height:14px}
-.meta{font-size:12px;font-weight:630;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
-.links{display:flex;flex-wrap:wrap;gap:8px}.links a{font-size:13px;height:35px;padding:0 12px}
-.links .ic,.title .ic{width:15px;height:15px}
-.note{color:var(--muted);font-size:13px;margin-top:15px;line-height:1.6}
-.empty{padding:54px 20px;text-align:center}.empty>.ic{width:38px;height:38px;color:#bba9ff}.empty h2{margin:16px 0 6px}.empty p{margin:0 0 16px;line-height:1.6;color:#bcbec8}
-.spin{width:32px;height:32px;margin:10px auto 22px;border:3px solid #37383f;border-top-color:var(--green);border-radius:50%;animation:spin .85s linear infinite}
-dialog{border:1px solid #41424c;background:#1c1d24;color:white;padding:25px;border-radius:20px;width:min(500px,94vw);box-shadow:0 20px 80px #0009}
-dialog::backdrop{background:#05060ab8;backdrop-filter:blur(5px)}
-dialog h3{margin:16px 0 6px;font-size:17px}dialog p{font-size:14px;line-height:1.55;color:#bdbec7;margin:6px 0 13px}
-dialog input{display:block;width:100%;background:#121318;border:1px solid #41424c;border-radius:8px;margin:9px 0;padding:0 12px}
-hr{border:none;border-top:1px solid #36373e;margin:22px 0}
-#toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#e5e7ec;color:#111218;border-radius:14px;box-shadow:0 7px 25px #0006;font-weight:570;padding:12px 21px;z-index:50}
+dialog{border:var(--rule);background:var(--surface);color:var(--ink);padding:26px;width:min(490px,94vw)}
+dialog::backdrop{background:#000a}dialog h3{margin:16px 0 6px;font-size:17px}dialog p{font-size:14px;line-height:1.55;color:var(--secondary);margin:6px 0 14px}
+dialog input{margin:6px 0;height:40px}hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 20px;z-index:50}
 audio{width:100%;height:38px;margin-top:13px}#player:empty{display:none}
-@media(max-width:930px){.wrap{width:93%}.intro{padding:32px 3.7%}.intro>*{max-width:64%}.intro p{font-size:14px}.art{width:34%}.tools,nav button{padding:0 11px}.match{gap:19px}.panel{padding:20px}.plain{padding:0 5px}form{gap:8px}form .primary{padding:0 13px}form label input{padding:0 9px}input{font-size:14px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.lossless{margin-top:19px;padding:15px 18px;background:linear-gradient(105deg,#263327,#1b251f);border:1px solid #404f38;border-radius:13px;display:flex;align-items:center;gap:15px}.lossless .disc{border-radius:50%;background:#364632;color:var(--green);display:grid;place-items:center;width:43px;height:43px;flex:none}.lossless .disc .ic{width:26px;height:26px}.lossless .body{flex:1;min-width:0;overflow-wrap:anywhere}.lossless strong{font-size:16px;color:var(--green)}.lossless p{font-size:13px;line-height:1.55;color:#ced9c8;margin-top:4px}.lossless a{flex-shrink:0}.fileinfo{font-size:13px;line-height:1.55;margin-top:17px;border-top:1px solid #383942;padding-top:13px;color:#c4c5ce}.fileinfo a{margin-left:7px;font-size:13px;height:32px}.tag.found{color:var(--green);background:#223023;border-color:#374731}.note{margin-top:12px}.smallart{max-width:205px}@media(max-width:850px){.lossless{padding:12px}.lossless .disc{display:none}}
-#transfer:not([hidden]){position:fixed;z-index:40;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;width:min(620px,92vw);padding:17px 19px;background:#22252b;border:1px solid #4d535b;border-radius:18px;box-shadow:0 12px 50px #000a}
-#transfer[data-state=done] strong{color:var(--green)}#transfer[data-state=error] strong{color:#ffa899}
-#transfer progress{margin-top:10px;display:block;width:100%;height:7px;accent-color:var(--green)}#transfer .info span{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
-.lossless .body .source{font-size:13px;line-height:1.5;color:#d8e5cc;margin-left:12px;padding:0}.lossless .body .source .ic{width:14px;height:14px}.lossless .body .source:hover{color:var(--green)}
+.lossless{margin-top:22px;padding:15px 18px;background:var(--surface);gap:15px;border:var(--rule)}
+.lossless .disc{display:grid;place-items:center;width:34px}
+.lossless .disc .ic{width:25px;height:25px}
+.lossless strong{font-size:16px}.lossless p,.source{font-size:13px;line-height:1.5;color:var(--secondary);margin-top:3px}
+.lossless .primary{height:43px;flex:none}
+.source{margin:0 0 0 12px;gap:4px}
+.fileinfo{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}.fileinfo a{margin-left:7px}
+#transfer:not([hidden]){position:fixed;z-index:40;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;width:min(620px,92vw);padding:17px 19px;background:var(--raised);border:var(--rule);}
+#transfer[data-state=error] strong{color:var(--ink)}
+#transfer[data-state=error]{border-left:4px solid var(--ink)}
+#transfer progress::-webkit-progress-bar{background:var(--edge)}
+#transfer progress::-webkit-progress-value{background:var(--ink)}
+#transfer progress{margin-top:10px;display:block;width:100%;height:6px;appearance:none;border:0;accent-color:var(--ink)}
+#transfer .info span{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
 body:has(#transfer:not([hidden])) main{padding-bottom:140px}
-
 #message{width:min(580px,94vw)}
-.searchState{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:-9px 0 14px;min-height:30px}
+.searchState{gap:10px;font-size:13px;color:var(--muted);margin:-10px 0 11px;min-height:28px}
 .searchState .spin{width:15px;height:15px;margin:0;border-width:2px}
 .searchState button{margin-left:auto;font-size:13px;height:28px}
-#otherSources{margin-top:22px;border:1px solid #303139;border-radius:14px;background:#191b20}
-#otherSources summary{cursor:pointer;color:#d9d9e3;font-weight:600;padding:16px}
-#otherSources summary:hover{color:var(--green)}
-#otherSources .links{padding:0 16px 14px}
-#otherSources .related{display:flex;justify-content:flex-start;border-top:1px solid #303139;padding:12px 16px;gap:12px}
-#otherSources .related .info span{font-size:12px}
+#otherSources{margin-top:22px;border-bottom:1px solid var(--line)}
+.evidence summary{padding:0;font-weight:450}.evidence p{margin-top:5px}summary{cursor:pointer;font-weight:600;padding:14px 0}
+#otherSources .links{margin:0 0 14px}
+.related{justify-content:flex-start;padding:12px 8px;gap:12px}
+.readyRow{gap:8px;padding-right:10px}.readyRow .row{flex:1;min-width:0;border:0}.readyRow .primary{flex:none;font-size:13px;height:36px}
+
+.loadingLine{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:16px 0;font:13px var(--mono)}
+.loadingLine .spin{margin:0;width:16px;height:16px;border-width:2px}
+.loadingLine button{margin-left:auto}
+@media(max-width:930px){
+ header .wrap{height:78px;gap:30px}.logo{height:54px;width:54px}nav{gap:24px}
+ .intro{width:72%;padding:30px 0 30px 3.5%}#stage .vinyl{left:74%;width:39%}
+ .command{gap:9px}.command input{font-size:14px;padding:0 10px}.command .primary{padding:0 15px}
+ .utility{gap:11px;font-size:11.5px}.match,.head{gap:16px}
+ .lossless .disc{display:none}.details h2 small{display:block;margin:5px 0 0}
+}
+@media(max-height:670px){
+ main{padding-top:16px}header .wrap{height:68px}.logo{width:48px;height:48px}
+ .panel{padding-top:14px}.lossless{margin-top:12px;padding:9px 12px}.head{margin-bottom:16px}.searchState{margin-bottom:6px}.actions{margin-top:8px}
+ .intro{padding-block:22px}h1{margin-bottom:16px;font-size:50px}.title{margin:22px 0 10px}.row{min-height:64px;padding-block:10px}
+}
+@media(max-width:720px){
+ .wrap{padding-inline:16px}header .wrap,nav{gap:16px}.tools .ic,nav .ic,#stage .vinyl{display:none}
+ .intro{width:100%;padding:22px}.command .primary{padding:0 12px}.head{display:block}
+ .catalogIndex{width:20px}.row{gap:9px}.duration{margin-right:0}.info strong{font-size:15px}
+}
+@media(max-width:570px){
+ .command{grid-template-columns:1fr auto}.command label:first-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><div class="wrap"><button class="logo" onclick="go('home')"><span class="mark" data-i="wave"></span>OtoSearch</button><nav>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <g id="record">
+   <circle r="219" fill="#080808" stroke="#515151"/>
+   <g fill="none" stroke="#424242" stroke-width=".9">
+    <circle r="213"/><circle r="210"/><circle r="207"/><circle r="201"/><circle r="198"/><circle r="195"/><circle r="192"/><circle r="189"/><circle r="186"/><circle r="183"/><circle r="180"/><circle r="177"/><circle r="174"/><circle r="171"/><circle r="165"/><circle r="162"/><circle r="159"/><circle r="156"/><circle r="153"/><circle r="150"/><circle r="147"/><circle r="144"/><circle r="141"/><circle r="132"/><circle r="129"/><circle r="126"/><circle r="123"/><circle r="120"/><circle r="117"/><circle r="114"/><circle r="111"/><circle r="108"/><circle r="105"/><circle r="99"/><circle r="96"/><circle r="93"/><circle r="90"/><circle r="87"/>
+   </g>
+   <g fill="none" stroke="#777" stroke-width=".8"><circle r="214"/><circle r="135"/><circle r="82"/></g>
+   <circle r="73" fill="#f6f6f6"/>
+   <g fill="#111" font-family="Consolas,monospace" text-anchor="middle">
+    <text y="-27" font-family="Arial,sans-serif" font-size="21" font-weight="bold">A</text>
+    <path d="M-56 -16H56M-56 16H56" stroke="#111"/>
+    <text x="-38" y="3" font-size="10">STEREO</text>
+    <text x="38" y="3" font-size="11">33⅓</text>
+    <circle r="6"/><path d="M0 34v16m-8-8H8" stroke="#111" stroke-width="1.5"/>
+   </g>
+  </g>
+ </defs>
+</svg>
+<header><div class="wrap"><button class="logo" onclick="go('home')"><img src="logo.png" width="64" height="64" alt="OtoSearch"></button><nav>
 <button data-page="home" onclick="go('home')"><i data-i="search"></i>Cari</button>
 <button data-page="history" onclick="go('history')"><i data-i="time"></i>Riwayat</button>
 <button data-page="saved" onclick="go('saved')"><i data-i="bookmark"></i>Tersimpan</button>
@@ -116,46 +198,23 @@ function ic(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" class="ic"><p
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'–';
-let serial=0;
-function art(n=0){
-const id='a'+(++serial),[top,mid,base,sun]=[['#5049bd','#b6a3fb','#ffbaa2','#fff4d6'],['#863629','#ed815d','#facd7e','#fff7ae'],['#084764','#4abba5','#c5f794','#fff8cf']][n%3];
-let rand=3+n*40;const next=()=>((rand=rand*16807%2147483647)/2147483647);
-let hills='',stars='',water='';
-for(let i=0;i<130;i++){let x=next()*500,y=next()*260;stars+='<circle cx="'+x+'" cy="'+y+'" r="'+(next()*1.4)+'" fill="white" opacity="'+next()+'"/>'}
-for(let i=0;i<6;i++){
-let path='M0 500 ',r=0;
-for(let x=0;x<=500;x+=3){r=.9*r+(next()-.5)*8;let y=208+i*34+Math.sin(x*.017+i*2+n)*21+Math.cos(x*.036+i*2)*11+Math.sin(x*.008+i*3)*37+r;
-path+=' L'+x+' '+y.toFixed(1)}
-hills+='<path d="'+path+' L500 500Z" fill="'+['#846caa','#65508b','#463979','#34285e','#211943','#100e2c'][i]+'"/>'}
-return `<svg aria-hidden="true" viewBox="0 0 500 500"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".32" stop-color="${mid}"/><stop offset=".58" stop-color="${base}"/></linearGradient><filter id="g${id}"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter></defs>
-<rect width="500" height="500" fill="url(#${id})"/>${stars}<circle cx="280" cy="204" r="107" fill="${sun}"/><circle cx="280" cy="204" r="131" stroke="#fff" opacity=".66" fill="none"/>
-<g stroke="white" fill="none"><ellipse cx="270" cy="195" rx="256" ry="42" transform="rotate(-28 270 195)" opacity=".72"/><path d="M103 46v36M85 64h36M390 75v22m-11-11h22" stroke-width="2"/></g>
-${hills}<rect width="500" height="500" filter="url(#g${id})" opacity=".24" style="mix-blend-mode:overlay"/>
-<g fill="#f6f1ff" font-family="Segoe UI" font-weight="600"><text x="28" y="453" font-size="57" letter-spacing="-3">OtoSearch</text><text x="34" y="479" font-size="12" letter-spacing="4">SOUND COLLECTION</text><text x="431" y="426" font-size="34">音</text><text x="431" y="464" font-size="34">探</text></g>
-<g stroke="#f9f4ff" stroke-width="4" stroke-linecap="round"><path d="M33 34v9m8-16v23m8-30v37m8-26v15m8-21v27m8-18v9"/></g></svg>`}
-let api,items=[],page='home',cur,sel=0,job=0,timer;
-const newSources=[
- ['https://youtu.be/PHhHFN3SlcA','櫻ノ詩 · Sakura no Uta','KHInsider · Hana','Unduh FLAC'],
- ['https://youtu.be/B2iReisKmTk','願い星 · Negai Boshi','KHInsider · Luna','Unduh FLAC'],
- ['しゃけごん - 構えよ','構えよ','Musicubicle · BGM Jepang','Unduh FLAC'],
- ['Digital Showdown','Digital Showdown','OpenGameArt · Chiptune','Unduh FLAC'],
- ['Tanner Helland - A Memory Away','A Memory Away','Tanner Helland · Musik game','Unduh FLAC'],
- ['https://youtu.be/shs0rAiwsGQ','千本桜 · Senbonzakura','VocaDB · Vocaloid','Info lagu'],
- ['https://youtu.be/FtutLA63Cp8','Bad Apple!!','TouhouDB · Touhou','Info lagu']
-];
-function showSources(){
- modal('Contoh lagu','Pilih contoh untuk mencari lagu. Ketersediaan unduhan mengikuti sumbernya.','<div class="list">'+newSources.map((s,i)=>row(s[1],s[2],s[3],'example('+i+')',art(i),'arrow')).join('')+'</div>')
+// Pressed grooves, track breaks and a registration mark on a flat label.
+function art(){
+ return '<svg class="vinyl" viewBox="-220 -220 440 440" aria-hidden="true"><use href="#record"/></svg>'
 }
-function example(i){$('message').close();find(newSources[i][0])}
+let api,items=[],page='home',cur,sel=0,job=0,timer;
 function directPanel(results){
  const hits=results.map((r,i)=>[r,i]).filter(([r,i])=>i!==sel&&ready(r));
  if(!hits.length)return '';
- return '<div class="title"><h2>Siap diunduh</h2></div><div class="list">'+hits.map(([r,i])=>row(r.title+' · '+fmt(r.seconds),r.artist+' · '+(r.flac.source==='Web'?provider(r):r.flac.source),'FLAC','choose('+i+')',image(r,i),'arrow')).join('')+'</div>'
+ return '<div class="title"><h2>Siap diunduh</h2></div><div class="list">'+hits.map(([r,i])=>
+  '<div class="readyRow">'+row(r.title+' · '+fmt(r.seconds),r.artist+' · '+(r.flac.source==='Web'?provider(r):r.flac.source),r.recent_at?'Riwayat':'FLAC','choose('+i+')',image(r),'arrow')+
+  '<button class="primary" onclick="downloadMatch('+i+')" '+(transferring?'disabled':'')+'>'+ic('download')+'Unduh FLAC</button></div>').join('')+'</div>'
 }
-const samples=[
-['https://youtu.be/PHhHFN3SlcA','櫻ノ詩 · Sakura no Uta','Hana  ·  Sakura no Uta Vocal CD','YouTube'],
-['https://youtu.be/B2iReisKmTk','願い星 · Negai Boshi','Luna  ·  Einstein Yori Ai wo Komete','YouTube'],
-['https://youtu.be/NPdgPZ0u3zQ','Monkeys Spinning Monkeys','Kevin MacLeod','YouTube']];
+function downloadMatch(i){
+ if(transferring||!ready(cur.results[i]))return;
+ choose(i);
+ if(directKH(cur.results[i]))openKH();else getAudio()
+}
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3600)}
 function draw(s){main.innerHTML='<div id="page">'+s+'</div>';window.scrollTo(0,0);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page))}
 let draft={};
@@ -165,25 +224,44 @@ function values(m={}){
 function form(m){
  const {artist,title}=values(m);
  return `<form onsubmit="event.preventDefault();submitSong()" autocomplete="off">
- <label for="artist"><span>Artis <small>opsional</small></span><input id="artist" name="artist" maxlength="90" value="${esc(artist)}" placeholder="Hana" spellcheck="false"></label>
- <label for="songTitle">Judul lagu<input id="songTitle" name="title" maxlength="600" value="${esc(title)}" placeholder="Sakura no Uta" required spellcheck="false"></label>
- <button class="primary" id="submit" type="submit">${ic('search')}Cari</button></form>`;
+ <div class="command">
+ <label for="songTitle">Judul lagu<input id="songTitle" name="title" maxlength="600" value="${esc(title)}" placeholder="Judul atau tautan YouTube" required spellcheck="false"></label>
+ <label for="artist"><span>Artis <small>opsional</small></span><input id="artist" name="artist" maxlength="90" value="${esc(artist)}" placeholder="Nama artis" spellcheck="false"></label>
+ <button class="primary" id="submit" type="submit">${ic('search')}Cari</button></div>
+ <div class="utility">${ic('link')}Paste link YouTube untuk deteksi otomatis</div>
+ </form>`;
 }
 function submitSong(){
  const title=$('songTitle').value.trim(),artist=$('artist').value.trim();
  if(!title){$('songTitle').focus();return toast('Masukkan judul lagu.')}
  const previous=values(cur?.m);
  if(cur?.m.video&&title===previous.title&&artist===previous.artist)return find(cur.q);
- if(!ytPattern.test(title)&&!khPattern.test(title)&&title.length>130)return toast('Judul maksimal 130 karakter.');
+ if(ytPattern.test(title)||khPattern.test(title))return find(title);
+ if(title.length>130)return toast('Judul maksimal 130 karakter.');
  find(title,artist)
 }
+function catalogRow(title,credit,tag,action,index,duration=''){
+ return `<button class="row catalog" onclick="${action}"><span class="catalogIndex">${String(index+1).padStart(2,'0')}</span>
+ <span class="info"><strong>${esc(title)}</strong><span>${esc(credit)}</span></span>
+ ${duration?'<span class="duration">'+esc(duration)+'</span>':''}<span class="tag">${esc(tag)}</span>${ic('arrow')}</button>`
+}
 const safe=u=>/^https:\/\//.test(u||'')?esc(u):'';
-function image(a,n=0){return a?.cover&&safe(a.cover)?`<img alt="" src="${safe(a.cover)}" onerror="this.parentNode.innerHTML=art()">`:art(n)}
+function image(a){return a?.cover&&safe(a.cover)?`<img alt="" src="${safe(a.cover)}" onerror="this.parentNode.innerHTML=art()">`:art()}
 function row(t,artist,badge,fn,pic,end='arrow'){return `<button class="row" onclick="${fn}"><div class="mini">${pic}</div><div class="info"><strong>${esc(t)}</strong><span>${esc(artist)}</span></div><div class="tag">${esc(badge)}</div>${ic(end)}</button>`}
 function historyRow(d){
 const a=d.results[d.selection||0]||d.m;return row(a.title+(a.alias?' · '+a.alias:''),[a.artist,a.game_en||a.album||d.m.source].filter(Boolean).join('  ·  '),d.saved?'Tersimpan':new Date(d.ts*1000).toLocaleDateString('id-ID',{day:'numeric',month:'short'}),'openItem('+items.indexOf(d)+')',image(a))}
-function home(){draw(`<div id="stage"><div class="art"><div class="record"></div><div class="sleeve">${art()}</div></div><div class="intro"><h1>Temukan versi<br><span class="green">lengkapnya.</span></h1><p>Cari FLAC dengan judul lagu dan nama artis.</p>${form()}</div></div>
-<div class="title"><h2>${items.length?'Pencarian terakhir':'Coba pencarian'}</h2>${items.length?'<button onclick="go(\'history\')">Lihat semua '+ic('arrow')+'</button>':''}<button onclick="showSources()">Contoh lagu</button></div><div class="list">${items.length?items.slice(0,3).map(historyRow).join(''):samples.map((a,i)=>row(a[1],a[2],a[3],'find(samples['+i+'][0])',art(i),'up')).join('')}</div>`)}
+function hero(m,loading=false){
+ return `<section id="stage" aria-busy="${loading}">${art()}
+ <div class="intro"><h1>Cari lagu</h1>${form(m)}</div></section>`
+}
+function home(){
+ const recent=items.slice(0,5);
+ const more=items.length>recent.length?`<button onclick="go('history')">Lihat semua ${ic('arrow')}</button>`:'';
+ const rows=recent.length?recent.map(historyRow).join(''):'<p class="historyEmpty">Belum ada riwayat pencarian.</p>';
+ draw(`${hero()}<section id="recent" aria-labelledby="recentTitle">
+ <div class="title"><h2 id="recentTitle">Riwayat pencarian</h2>${more}</div>
+ <div class="list">${rows}</div></section>`);
+}
 function go(p){stopSearch();job++;page=p;cur=null;if(p==='home')return home();let saved=p==='saved', arr=items.filter(d=>!saved||d.saved);
 draw(`<div class="title"><h2>${saved?'Tersimpan':'Riwayat pencarian'}</h2>${!saved&&arr.some(d=>!d.saved)?'<button onclick="clearHistory()">'+ic('trash')+'Hapus riwayat</button>':''}</div>`+(arr.length?'<div class="list">'+arr.map(historyRow).join('')+'</div>':empty(saved?'Belum ada lagu tersimpan':'Belum ada riwayat',saved?'Tekan Simpan di hasil pencarian untuk menambahkannya di sini.':'Pencarian dari perangkat ini akan muncul di sini.')))}
 function empty(t,s){return `<div class="panel empty">${ic('music')}<h2>${esc(t)}</h2><p>${esc(s)}</p><button class="primary" onclick="go('home')">Kembali ke pencarian</button></div>`}
@@ -194,12 +272,18 @@ function openItem(i){stopSearch();job++;cur=items[i];if(cur.revision!==4&&!cur.s
 function head(q){return `<div class="head"><button class="plain" onclick="go('${page}')">${ic('back')}Kembali</button>${form(cur?.q===q?cur.m:draft)}</div>`}
 function waiting(q,t){draw(head(q)+`<div class="empty panel"><div class="spin"></div><h2>${t}</h2><p>Hasil akan muncul di sini.</p><button onclick="go('home')" class="soft">Kembali</button></div>`)}
 async function finish(d,n,q){if(job!==n)return;if(!d)return go('home');if(d.error)return draw(head(q)+empty('Belum bisa mencari',d.error));
-items=await api.library('','');if(job!==n)return;
+// Keep a new search visible even if the user immediately returns home.
+const prior=items.find(x=>x.q===d.q);
+items=[prior?.saved?prior:{...d,selection:d.best||0},...items.filter(x=>x.q!==d.q)];
 cur=d;sel=d.best||0;picked=false;pending=d.ticket||0;result();
-if(pending)completeSearch(n,pending)}
+if(pending)completeSearch(n,pending);
+const fresh=await api.library('','');
+if(job===n&&!picked&&cur===d)items=fresh
+}
 async function find(q,artist=null){q=q.trim();if(!q){toast('Masukkan link atau judul dulu.');return}
 if(khPattern.test(q))return openKH(q);
-stopSearch();const n=++job;page='home';cur=null;draft={artist:artist||'',title:q};waiting(q,'Mencari lagu dan FLAC…');
+stopSearch();const n=++job;page='home';cur=null;draft={input_artist:artist||'',input_title:q};
+draw(hero(draft,true)+`<div class="loadingLine" role="status"><div class="spin"></div>Mencari lagu dan FLAC… <span>Hasil akan muncul di sini.</span><button onclick="go('home')" class="soft">Kembali</button></div>`);
 try{await finish(await api.find(q,artist),n,q)}catch(e){if(n===job)draw(head(q)+empty('Koneksi aplikasi terputus','Buka kembali aplikasi lalu coba lagi.'))}}
 function link(text,u,cls='soft',icon='up'){return safe(u)?`<a class="${cls}" href="${safe(u)}" rel="noreferrer" target="_blank">${esc(text)}${ic(icon)}</a>`:''}
 function links(dict){return '<div class="links">'+Object.entries(dict).map(([k,u])=>link(k,u)).join('')+'</div>'}
@@ -243,6 +327,7 @@ let pollTimer,transferring=false;
 function transferView(d){
  const bar=$('transfer');bar.hidden=false;bar.dataset.state=d.state;
  let label='',note='',actions='',prog='';
+ document.querySelectorAll('.readyRow .primary').forEach(b=>b.disabled=d.state==='busy');
  if(d.state==='busy'){
   const pct=d.total?Math.round(d.count*100/d.total):0;
   label=d.label+(d.total?' · '+pct+'%':'');note=d.title;
@@ -295,16 +380,32 @@ function stopSearch(){
 }
 function cancelRemaining(){stopSearch();result(true)}
 async function completeSearch(n,ticket){
+ let finished=false,version=0,timer;
+ async function update(){
+  if(finished||job!==n||pending!==ticket)return;
+  try{
+   const d=await api.search_update(ticket,version);
+   if(d&&!finished&&job===n&&pending===ticket&&d.version>version){
+    version=d.version;cur=d;
+    if(!picked&&!ready(cur.results[sel]||{}))sel=d.best||0;
+    const idx=items.findIndex(x=>x.q===d.q);
+    if(idx>=0)items[idx]={...items[idx],results:d.results};
+    result(true);
+   }
+  }catch{}
+  if(!finished&&job===n&&pending===ticket)timer=setTimeout(update,150)
+ }
+ timer=setTimeout(update,100);
  try{
   const d=await api.complete_search(ticket);
   if(job!==n||pending!==ticket)return;
   if(!d||d.error){toast(d?.error||'Sebagian sumber tidak dapat diperiksa.');return}
-  const fresh=await api.library('','');
-  if(job!==n||pending!==ticket)return;
-  items=fresh;cur=d;
+  finished=true;cur=d;
   if(!picked)sel=d.best||0;
+  api.library('','').then(list=>{if(job===n&&!picked)items=list}).catch(()=>{});
  }catch{if(job===n&&pending===ticket)toast('Sebagian sumber tidak dapat diperiksa.')}
  finally{
+  finished=true;clearTimeout(timer);
   if(job===n&&pending===ticket){pending=0;result(true)}
  }
 }
@@ -333,37 +434,50 @@ function sourcePanel(a){
  const guide=f.file?esc(f.file):f.direct?'Pilih Download FLAC di halaman lagu.':'Pilih trek '+esc(a.track)+' di album, lalu Download FLAC.';
  return `<div class="lossless"><span class="disc">${ic('wave')}</span><div class="body"><strong>FLAC${size}</strong> &nbsp; ${esc(f.source)}<p>${guide}</p></div>${link(f.direct?'Buka halaman FLAC':f.file?'Lihat file':'Buka album',f.url,'primary')}</div>`
 }
+function searchTrack(index){
+ const track=cur.artist_tracks[index];
+ find(track.title,track.artist)
+}
 function result(refresh=false){
 const {q,m,results,errors}=cur, a=results[sel], saved=items.find(d=>d.q===q)?.saved;
 let html=pending?'<div class="searchState" role="status"><div class="spin"></div>Memeriksa sumber lain…<button class="plain" onclick="cancelRemaining()">Batal</button></div>':'';
 if(cur.revision!==4&&cur.saved)html+='<button class="soft" onclick="find(cur.q)">Cari ulang FLAC online</button>';
+if(a?.recent_at)html+='<p class="note" style="margin:0 0 12px">FLAC dari riwayat · File diperiksa ulang saat diunduh.</p>';
 if(cur.cached)html+='<p class="note">Koneksi terputus. Menampilkan hasil dari riwayat.</p>';
 if(m.video)html+=`<div class="space" style="margin:0 0 15px"><div class="info"><span>Video sumber · ${esc(m.channel)} ${m.duration?' · '+fmt(m.duration):''}</span><strong>${esc(m.source)}</strong></div>${link('YouTube','https://www.youtube.com/watch?v='+m.video,'plain')}</div>`;
 if(m.acoustid)html+='<p>Hasil AcoustID · '+m.acoustid+'/100</p>';
 if(a){
 html+=`<div class="panel"><div class="match"><div class="smallart">${image(a)}</div><div class="details">
-<div class="space"><span class="meta">${esc(a.version==='FLAC dari web'?'FLAC':a.version)} · ${fmt(a.seconds)}</span><button class="plain ${saved?'green':''}" onclick="save()">${ic(saved?'check':'bookmark')}${saved?'Tersimpan':'Simpan'}</button></div>
+<div class="space"><span class="meta">${esc(a.version==='FLAC dari web'?'FLAC':a.version)} · ${fmt(a.seconds)}</span><button class="plain ${saved?'saved':''}" onclick="save()">${ic(saved?'check':'bookmark')}${saved?'Tersimpan':'Simpan'}</button></div>
 <h2>${esc(a.title)}${a.alias?'<small>'+esc(a.alias)+'</small>':''}</h2>
 <strong>${esc(a.artist)}</strong> <span class="muted">${a.year||a.track?' · ':''}${esc([a.year,a.track?'Trek '+a.track:''].filter(Boolean).join(' · '))}</span>
 <p>${esc(a.album)}</p>
-<div class="chips">${a.why.map(s=>'<span>'+ic('check')+esc(s)+'</span>').join('')}</div>
 <div class="actions">${a.stream?link('Dengar di YouTube',a.stream,'soft','play'):a.preview?'<button class="soft" onclick="preview()">'+ic('play')+'Cuplikan</button>':!a.flac?link('Cari di YouTube',a.links.YouTube,'soft'):''}
 ${a.archive&&!a.flac?link('Album',a.archive):''}${a.url===a.flac?.url?'':link(a.flac?.direct?'Lihat album':a.provider.split(' ·')[0].split(' +')[0],a.url)}${a.bili?link('Bilibili',a.bili):''}</div><div id="player"></div>
-</div></div>${sourcePanel(a)}<div class="note">Skor metadata ${a.score}/100 · ${esc(provider(a))}. Format mengikuti katalog. Kualitas master belum diuji.${m.composer?' Komposer di video — '+esc(m.composer)+'.':''}</div></div>`;
-}else if(pending)html+='<div class="panel"><h2>'+esc(m.title)+'</h2><p class="note">Mencari rekaman yang cocok…</p></div>';
+</div></div>${sourcePanel(a)}<details class="note evidence"><summary>Kecocokan metadata ${a.score}/100 · ${esc(provider(a))}</summary>
+${a.why.map(esc).join(' · ')}<p>Format mengikuti katalog. Kualitas master belum diuji.${m.composer?' Komposer di video — '+esc(m.composer)+'.':''}</p></details></div>`;
+}else if(!cur.artist_tracks?.length){
+if(pending)html+='<div class="panel"><h2>'+esc(m.title)+'</h2><p class="note">Mencari rekaman yang cocok…</p></div>';
 else html+=`<div class="panel"><h2>Belum ada kecocokan yang cukup kuat</h2><p class="note">Judul yang terbaca — ${esc([m.artist,m.title].filter(Boolean).join(' - '))}</p><button class="soft" style="margin-top:14px" onclick="$('songTitle').select()">Koreksi judul</button></div>`;
+}
 html+=directPanel(results);
+if(cur.artist_tracks?.length){
+ html+='<div class="title"><h2>'+esc(cur.artist_tracks[0].artist)+'</h2></div><div class="list">'+
+  cur.artist_tracks.map((t,i)=>catalogRow(t.title,t.artist,'Cari','searchTrack('+i+')',i,
+   t.seconds?fmt(t.seconds).padStart(5,'0'):'')).join('')+'</div>';
+}
 if(cur.references?.length)html+='<div class="note">Video terdaftar di '+cur.references.map(r=>link(r.label+' · '+r.title,r.url,'plain')).join(' ')+'</div>';
-if(results.some((b,i)=>i!==sel&&!ready(b)))html+='<div class="title"><h2>Kandidat lain</h2></div><div class="list">'+results.map((b,i)=>i===sel||ready(b)?'':row(b.title+' · '+fmt(b.seconds),[b.artist,provider(b),b.album].filter(Boolean).join(' · '),(b.flac?.ready?'Siap unduh · ':b.flac?'FLAC · ':'')+b.version,'choose('+i+')',image(b,i+1))).join('')+'</div>';
+if(results.some((b,i)=>i!==sel&&!ready(b)))html+='<div class="title"><h2>Kandidat lain</h2></div><div class="list">'+results.map((b,i)=>i===sel||ready(b)?'':row(b.title+' · '+fmt(b.seconds),[b.artist,provider(b),b.album].filter(Boolean).join(' · '),(b.flac?.ready?'Siap unduh · ':b.flac?'FLAC · ':'')+b.version,'choose('+i+')',image(b))).join('')+'</div>';
 html+=otherSources(a);
 if(errors.length||cur.ai?.errors?.length)html+='<p class="note">Sebagian sumber tidak merespons.</p>';
 if(refresh&&$('matches')){
- const expanded=$('otherSources')?.open;
+ const expanded=$('otherSources')?.open, evidence=document.querySelector('.evidence')?.open;
  const player=$('player');
  const playing=player?.firstChild;
  const y=window.scrollY;
  $('matches').innerHTML=html;
  if(expanded)$('otherSources').open=true;
+ if(evidence&&document.querySelector('.evidence'))document.querySelector('.evidence').open=true;
  if(playing&&$('player'))$('player').replaceWith(player);
  window.scrollTo(0,y);
 }else draw(head(q)+'<div id="matches">'+html+'</div>');

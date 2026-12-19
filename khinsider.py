@@ -3,6 +3,7 @@ import json,re,time,unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit,unquote,quote
 import providers
+from theme import dark_caption
 from downloads import Invalid,Cancelled,probe
 
 BASE='https://downloads.khinsider.com'
@@ -85,12 +86,14 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
             form.Size=Size(980,760)
             form.MinimumSize=Size(750,490)
             form.StartPosition=W.FormStartPosition.CenterScreen
-            form.BackColor=Color.FromArgb(22,24,29)
+            form.BackColor=Color.FromArgb(25,25,25)
+            if not inspect:dark_caption(form)
             form.Font=Font('Segoe UI',10.)
             if direct or testing or inspect:
                 form.ShowInTaskbar=False
                 form.Opacity=0
             viewer=WebView2()
+            viewer.DefaultBackgroundColor=form.BackColor
             props=CoreWebView2CreationProperties()
             props.UserDataFolder=str(profile/'khinsider')
             props.set_IsInPrivateModeEnabled(True)
@@ -104,12 +107,13 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
             def button(text,width,side=W.DockStyle.Left):
                 b=W.Button()
                 b.FlatStyle=W.FlatStyle.Flat
-                b.FlatAppearance.BorderSize=0
+                b.FlatAppearance.BorderSize=1
+                b.FlatAppearance.BorderColor=Color.FromArgb(80,80,80)
                 b.Dock=side
                 b.Text=text
                 b.Width=width
                 b.ForeColor=Color.White
-                b.BackColor=Color.FromArgb(39,42,48)
+                b.BackColor=form.BackColor
                 bar.Controls.Add(b)
                 return b
             status=W.Label()
@@ -119,14 +123,14 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
             status.ForeColor=Color.White
             bar.Controls.Add(status)
             download=button('Unduh FLAC ↓',142,W.DockStyle.Right)
-            download.BackColor=Color.FromArgb(194,250,114)
+            download.BackColor=Color.WhiteSmoke
             download.ForeColor=Color.Black
             download.Enabled=False
             reload_btn=button('Muat ulang',95)
             back=button('← Kembali',95)
             state={'auto':bool(direct),'link':'','task':None,'start':time.monotonic(),'closed':False}
             timer=W.Timer()
-            timer.Interval=200
+            timer.Interval=50 if inspect else 200
             def reveal():
                 if not testing and not inspect and form.Opacity<1:
                     form.ShowInTaskbar=True
@@ -155,7 +159,13 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
                 elif allowed_page(link):
                     state['auto']=False
                     viewer.CoreWebView2.Navigate(link)
+            def dom_ready(sender,e):
+                if inspect and allowed_page(str(sender.Source)) and not result:
+                    state['early']=True
+                    state['task']=sender.ExecuteScriptAsync(_VISIBLE_LINKS if direct else _CATALOGUE)
             def complete(sender,e):
+                if result:return
+                state['early']=False
                 if not e.IsSuccess:
                     if inspect:result['error']='Halaman katalog tidak dapat dimuat.'
                     status.Text='Halaman gagal dimuat. Coba Muat ulang.'
@@ -178,6 +188,7 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
                 core.Settings.AreDevToolsEnabled=False
                 core.Settings.AreDefaultContextMenusEnabled=False
                 core.NavigationStarting+=navigation
+                if inspect:core.DOMContentLoaded+=dom_ready
                 core.NavigationCompleted+=complete
                 core.NewWindowRequested+=popup
                 core.DownloadStarting+=block_download
@@ -196,6 +207,7 @@ def select(url,profile,cancel,progress,track=None,testing=False,inspect=False):
                     state['task']=None
                     if task.IsCanceled or task.IsFaulted:return
                     data=json.loads(task.Result)
+                    if state.get('early') and (not data or (not direct and not data.get('rows'))):return
                     if inspect and not direct:
                         if not data or not data.get('ok'):result['error']='Katalog memerlukan verifikasi manual.'
                         else:result['catalogue']=data

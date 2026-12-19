@@ -5,6 +5,14 @@ from unittest.mock import patch
 import engine,ai_music,web_search,main
 
 class SearchFields(unittest.TestCase):
+    def test_exact_artist_suggestions(self):
+        self.assertEqual(engine.artist_tracks(engine.parse('Hana'),[])[0]['title'],'櫻ノ詩')
+        track=dict(artist='Kevin MacLeod',title='Monkeys Spinning Monkeys',seconds=125,provider='iTunes')
+        titles=engine.artist_tracks(engine.parse('Kevin MacLeod'),[track,track])
+        self.assertEqual(titles,[dict(artist=track['artist'],title=track['title'],seconds=125)])
+        self.assertFalse(engine.artist_tracks(engine.parse('Kevin'),[track]))
+        self.assertFalse(engine.artist_tracks(engine.fields('Another','Kevin MacLeod')[1],[track]))
+        self.assertFalse(engine.artist_tracks(dict(engine.parse('Kevin MacLeod'),video='id'),[track]))
     def test_boundary(self):
         q,m=engine.fields(' A - B ',' Song - Reprise ')
         self.assertEqual(q,'A - B - Song - Reprise')
@@ -57,6 +65,23 @@ class Concurrency(unittest.TestCase):
             songs,errors=web_search.search(None,self.stop,self.m,['Mag Mell'],[],[])
             self.assertEqual(errors,[])
             self.assertEqual(len(songs),1)
+    def test_first_engine_checks_flac_before_second_finishes(self):
+        arrived=threading.Event()
+        track=dict(title='Mag Mell',flac=dict(signature='ok'))
+        def page(profile,stop,q):
+            n=next(iter(q))
+            if n=='Yahoo! JAPAN' and not arrived.wait(3):return {}
+            return {n:[['Mag Mell.flac','https://music.example.org/mag-mell.flac','']]}
+        pre=ai_music.Discovery(None,self.stop)
+        pre.on_match=lambda t:arrived.set()
+        try:
+            with patch('web_search.browser',side_effect=page),patch('web_files.inspect',return_value=track) as inspect,patch('ai_music.order',side_effect=lambda rows,*_:rows):
+                result,errors,tracks=pre.scan_web(self.m,['Mag Mell'],[],[]).result(6)
+                self.assertEqual(errors,[])
+                self.assertEqual(result['checked'],1)
+                self.assertEqual(tracks,[track])
+                inspect.assert_called_once()
+        finally:pre.close()
     def test_discovery_overlap_and_reuse(self):
         barrier=threading.Barrier(4,timeout=3)
         def get(value):

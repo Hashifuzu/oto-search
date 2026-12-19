@@ -293,6 +293,24 @@ def fields(artist,title):
     m['source']=q
     return q,m
 
+def artist_tracks(m,rows):
+    """An exact artist match suggests titles, never a verified recording."""
+    if m.get('artist') or m.get('video') or m.get('game'):return []
+    term=key(m['title'])
+    if not term:return []
+    choices={}
+    def add(artist,title,seconds):
+        if key(artist)!=term or not key(title) or len(title)>130:return
+        choices.setdefault(key(title),dict(artist=artist,title=title,seconds=seconds))
+    for title,singer,alias,seconds,size in SAKURA['tracks']:
+        add(singer,title,seconds)
+    for row in cd_tracks(CD,'MusicBrainz'):
+        add(row['artist'],row['title'],row['seconds'])
+    for row in rows:
+        if row.get('provider') in ('iTunes','MusicBrainz'):
+            add(row['artist'],row['title'],row['seconds'])
+    return list(choices.values())[:10]
+
 def search(q,meta=None,preload=None,preview=None):
     q=q.strip()[:600]
     if not q: raise ValueError('Masukkan judul atau tautan dulu.')
@@ -306,6 +324,34 @@ def search(q,meta=None,preload=None,preview=None):
     seen=set()
     # Every video gets a live lossless search, including videos with an older local result.
     checked=[]
+    offered=False
+    def suggest(batch):
+        nonlocal offered
+        if offered or not preview:return
+        titles=artist_tracks(m,batch)
+        if titles:
+            preview(dict(q=q,m=dict(m),results=[],artist_tracks=titles,links=links(m,m),
+                         errors=[],ts=int(time.time()),revision=4,checked=[],references=[]))
+            offered=True
+    def offer(batch):
+        nonlocal offered
+        if not preview or not batch:return
+        ranked=rank(m,[dict(x) for x in batch])
+        if not ranked:return
+        top=ranked[0]
+        # Only surface an early match with corroborating metadata.
+        direct=[t for t in ranked if t.get("flac",{}).get("ready")]
+        if offered and not direct:return
+        if not (direct or top.get('video_match') or top.get('indexed') or top.get('stream') or
+                top.get('flac',{}).get('ready') or
+                (top['score']>=70 and key(m['artist'])==key(top['artist']) and key(m['title'])==key(top['title']))):return
+        if direct:ranked=direct+[t for t in ranked if t not in direct]
+        for t in ranked:t['links']=links(m,t)
+        preview(dict(q=q,m=dict(m),results=ranked,links=links(m,m),errors=[],ts=int(time.time()),
+                     revision=4,checked=[],references=[]))
+        offered=True
+    offer(rows)
+    suggest(rows)
     # Build the shared TLS context once instead of loading certificates per worker.
     if preload:downloads.tls()
     with futures.ThreadPoolExecutor(10) as pool:
@@ -318,28 +364,14 @@ def search(q,meta=None,preload=None,preview=None):
             jobs[pool.submit(brain,m)]='MusicBrainz'
             jobs[pool.submit(store,m,'JP' if jp else 'US')]='iTunes'
             if jp or m['game_en'] or m['game']:jobs[pool.submit(store,m,'US' if jp else 'JP')]='iTunes alternatif'
-        jobs[pool.submit(sources.archive_search,fetch,key,m,(),seen)]='Internet Archive'
-        def offer(batch):
-            nonlocal preview
-            if not preview or not batch:return
-            ranked=rank(m,[dict(x) for x in batch])
-            if not ranked:return
-            top=ranked[0]
-            # Only surface an early match with corroborating metadata.
-            if not (top.get('video_match') or top.get('indexed') or top.get('stream') or
-                    top.get('flac',{}).get('ready') or
-                    (top['score']>=70 and key(m['artist'])==key(top['artist']) and key(m['title'])==key(top['title']))):return
-            for t in ranked:t['links']=links(m,t)
-            preview(dict(q=q,m=dict(m),results=ranked,links=links(m,m),errors=[],ts=int(time.time()),
-                         revision=4,checked=[],references=[]))
-            preview=None
+        jobs[pool.submit(sources.archive_search,fetch,key,m,(),seen,offer)]='Internet Archive'
         if preload:preload(dict(m=dict(m),results=list(rows)))
-        offer(rows)
         batches={}
         for job in futures.as_completed(jobs):
             try:batches[job]=job.result()
             except Exception:errors.append(jobs[job]);continue
             offer(batches[job])
+            if jobs[job].startswith('iTunes') or jobs[job]=='MusicBrainz':suggest(batches[job])
         # Keep ties independent of the order in which requests finished.
         for job,name in jobs.items():
             if batches.get(job):
@@ -352,11 +384,12 @@ def search(q,meta=None,preload=None,preview=None):
         alt=dict(m,title=exact['title'],artist=exact.get('artist_hint') or exact['artist'],alias=exact.get('alias'),album_hint=exact['album'])
         if (key(alt['title']),key(alt['artist']))!=(key(m['title']),key(m['artist'])):
             with futures.ThreadPoolExecutor(2) as more:
-                tries={more.submit(store,alt,'JP'):'iTunes JP',more.submit(sources.archive_search,fetch,key,alt):'Internet Archive'}
+                tries={more.submit(store,alt,'JP'):'iTunes JP',more.submit(sources.archive_search,fetch,key,alt,notify=offer):'Internet Archive'}
                 for fut,label in tries.items():
                     try:
                         batch=fut.result()
                         if batch:
+                            offer(batch)
                             rows.extend(batch)
                             if label not in checked:checked.append(label)
                     except Exception:
@@ -374,8 +407,9 @@ def search(q,meta=None,preload=None,preview=None):
         albums=[x for x in albums if x and key(x)!=key(m['title'])]
         if probe['artist'] and (albums or not m['artist']):
             try:
-                found=sources.archive_search(fetch,key,probe,albums if m['artist'] else (),seen if m['artist'] else None)
+                found=sources.archive_search(fetch,key,probe,albums if m['artist'] else (),seen if m['artist'] else None,notify=offer)
                 if found:
+                    offer(found)
                     rows.extend(found)
                     results=rank(probe,rows)
             except Exception:errors.append('Internet Archive (album)')
@@ -394,13 +428,18 @@ def search(q,meta=None,preload=None,preview=None):
                 results.remove(a)
                 results.insert(0,a)
                 break
-    return dict(q=q,m=m,results=results,links=links(m,m),errors=errors,ts=int(time.time()),revision=4,checked=checked,references=references)
+    return dict(q=q,m=m,results=results,artist_tracks=artist_tracks(m,rows),links=links(m,m),
+                errors=errors,ts=int(time.time()),revision=4,checked=checked,references=references)
 class Library:
     def __init__(self,folder=HOME):
         folder.mkdir(parents=True,exist_ok=True)
         self.path=folder/'library.db'
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS items(id TEXT PRIMARY KEY, data TEXT, ts REAL, saved INTEGER)')
+    def lookup(self,q):
+        with closing(sqlite3.connect(self.path)) as db:
+            row=db.execute('SELECT data,saved FROM items WHERE id=?',(q,)).fetchone()
+        if row:return dict(json.loads(row[0]),saved=bool(row[1]))
     def put(self,data):
         k=data['q']
         with closing(sqlite3.connect(self.path)) as db, db:

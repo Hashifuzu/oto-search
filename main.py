@@ -1,9 +1,11 @@
 """Local native shell. Audio never leaves this PC. Optional lookup sends a fingerprint."""
-import os, subprocess as sp, shutil, json, sys, time, ctypes
+from copy import deepcopy
+import base64, os, subprocess as sp, shutil, json, sys, time, ctypes
 from pathlib import Path
-import webview, khinsider, threading, ai_music
+import webview, khinsider, threading, ai_music, quick_pages, downloads
 from concurrent.futures import Future, wait
 from downloads import Downloads, Cancelled
+from theme import dark_caption
 from engine import ROOT, HOME, Library, search, fetch, urlencode, parse, yt_id, fields
 EXTS=('mp3','m4a','ogg','flac','wav','aac','opus','mp4','webm')
 def run(cmd):
@@ -50,15 +52,23 @@ def identify(path,client,user):
 class App:
     def __init__(self,profile,test_dir=None):
         self._profile=profile
+        self._reader=quick_pages.Reader(profile)
         self._testing=test_dir is not None
         self._library=Library(profile)
         self._downloads=Downloads(test_dir)
-        self._scan_lock=threading.Lock()
-        self._search_lock=threading.Lock()
+        self._search_lock=threading.RLock()
+        self._live=None
+        self._version=0
         self._serial=0
         self._stop=threading.Event()
         self._pending=None
         self._discovery=None
+    def _warm(self):
+        try:self._reader.start()
+        except Exception:pass
+        downloads.tls()
+        try:ai_music.load_model()
+        except Exception:pass
     def _close_discovery(self):
         if self._discovery:
             self._discovery.close()
@@ -68,6 +78,8 @@ class App:
             self._stop.set()
             self._close_discovery()
             self._stop=threading.Event()
+            self._live=None
+            self._version=0
             self._serial+=1
             self._pending=None
             return self._serial
@@ -77,50 +89,92 @@ class App:
                 self._stop.set()
                 self._close_discovery()
                 self._pending=None
+                self._live=None
     def _publish(self,d,ticket,remaining=None):
         with self._search_lock:
             if ticket!=self._serial or self._stop.is_set():return None
             self._library.put(d)
+            self._live=d
             self._pending=(d['q'],remaining)
-            return dict(d,ticket=ticket)
+            return dict(d,ticket=ticket,version=0)
+    def search_update(self,ticket,version):
+        with self._search_lock:
+            if ticket==self._serial and self._live and self._version>version:
+                return dict(self._live,version=self._version)
+    def _offer(self,ticket,rows):
+        # Persist before announcing a match. Published indices stay valid during a transfer.
+        useful=[deepcopy(t) for t in rows if ai_music.direct(t)]
+        if not useful:return
+        with self._search_lock:
+            if ticket!=self._serial or self._stop.is_set() or not self._live:return
+            old=self._live
+            if not any(t not in old['results'] for t in useful):return
+            updated=dict(old,results=useful)
+            ai_music.merge_results(updated,old['results'])
+            if updated['results']==old['results']:return
+            self._library.put(updated)
+            self._live=updated
+            self._version+=1
+    def _recent(self,q,meta):
+        # Only exact queries can reuse a confirmed source. Never extend its age on a cache hit.
+        previous=self._library.lookup(q)
+        if not previous or previous.get('revision')!=4:return
+        if meta and any(meta.get(k)!=previous['m'].get(k) for k in ('title','artist','game')):return
+        rows=previous['results']
+        best=previous.get('best',0)
+        order=[best]+[i for i in range(len(rows)) if i!=best]
+        for index in order:
+            if not 0<=index<len(rows):continue
+            track=rows[index]
+            when=track.get('recent_at',previous['ts'])
+            f=track.get('flac',{})
+            if (ai_music.direct(track) and (f.get('signature') or f.get('sha1')) and
+                    0<=time.time()-when<86400):
+                t=dict(track,recent_at=when)
+                return dict(q=q,m=previous['m'],results=[t],links=previous['links'],errors=[],
+                            ts=int(time.time()),revision=4,checked=[],references=[])
     def complete_search(self,ticket):
-        # Only the latest lookup can commit results. Serialize use of the local model.
-        with self._scan_lock:
+        pre=None
+        with self._search_lock:
+            if ticket!=self._serial or not self._pending:return None
+            (q,remaining),stop=self._pending,self._stop
+            self._pending=None
+            item=deepcopy(self._live)
+        try:
+            if remaining is not None:
+                try:
+                    while not wait([remaining],timeout=.15).done:ai_music.check(stop)
+                    complete=remaining.result()
+                    complete.update(ts=item['ts'],saved=item.get('saved',False))
+                    item=complete
+                    self._offer(ticket,item['results'])
+                except Cancelled:raise
+                except Exception:item['errors'].append('Katalog')
             with self._search_lock:
-                if ticket!=self._serial or not self._pending:return None
-                (q,remaining),stop,pre=self._pending,self._stop,self._discovery
-                self._pending=None
-                self._discovery=None
-            try:
-                item=next((x for x in self.library() if x['q']==q),None)
-                if not item:return None
-                initial=list(item['results'])
-                if remaining is not None:
-                    try:
-                        while not wait([remaining],timeout=.25).done:ai_music.check(stop)
-                        complete=remaining.result()
-                        complete.update(ts=item['ts'],saved=item.get('saved',False))
-                        item=complete
-                    except Cancelled:raise
-                    except Exception:item['errors'].append('Katalog')
                 ai_music.check(stop)
-                args=(item,self._profile,stop,lambda _:None,'all')
-                d=ai_music.research(*args,pre=pre) if pre else ai_music.research(*args)
-                ai_music.merge_results(d,initial)
-                with self._search_lock:
-                    if stop.is_set() or ticket!=self._serial:return None
-                    if not any(x['q']==q and x['ts']==d['ts'] for x in self.library()):return None
-                    self._library.put(d)
-                return d
-            except Cancelled:return None
-            except Exception:
-                if self._testing:raise
-                return dict(error='Sebagian sumber tidak dapat diperiksa.')
-            finally:
-                if pre:pre.close()
+                pre=self._discovery
+                self._discovery=None
+            if pre:pre.on_match=lambda track:self._offer(ticket,[track])
+            args=(item,self._profile,stop,lambda _:None,'all')
+            d=ai_music.research(*args,pre=pre) if pre else ai_music.research(*args)
+            with self._search_lock:
+                if stop.is_set() or ticket!=self._serial or not self._live:return None
+                current=self._library.lookup(q)
+                if not current or current['ts']!=d['ts']:return None
+                d['saved']=current['saved']
+                ai_music.merge_results(d,self._live['results'])
+                self._library.put(d)
+                self._live=None
+            return d
+        except Cancelled:return None
+        except Exception:
+            if self._testing:raise
+            return dict(error='Sebagian sumber tidak dapat diperiksa.')
+        finally:
+            if pre:pre.close()
     def download(self,q,index,checksum):
         # JS can only select an entry that this instance discovered and saved.
-        row=next((x for x in self.library() if x['q']==q),None)
+        row=self._library.lookup(q)
         if row and isinstance(index,int) and 0<=index<len(row['results']):
             track=row['results'][index]
             f=track.get('flac',{})
@@ -131,7 +185,7 @@ class App:
         track=None
         title='KHInsider'
         if mode=='track':
-            row=next((r for r in self.library() if r['q']==q),None)
+            row=self._library.lookup(q)
             if not row or not isinstance(index,int) or not 0<=index<len(row['results']):
                 return {'error':'Hasil berubah. Cari ulang lagu ini.'}
             track=row['results'][index]
@@ -159,35 +213,47 @@ class App:
         return self._library.listing(action,q,selection)
     def find(self,q,artist=None):
         ticket=self._begin()
+        first,complete=Future(),Future()
+        def offer(d):
+            with self._search_lock:
+                if ticket!=self._serial or self._stop.is_set():raise Cancelled
+                if not first.done():first.set_result(self._publish(d,ticket,complete))
+                else:self._offer(ticket,d['results'])
         def start_sources(seed):
+            def notify(track):
+                offer(dict(q=q,m=seed['m'],results=[deepcopy(track)],links=track['links'],
+                           errors=[],ts=int(time.time()),revision=4,checked=[],references=[]))
             with self._search_lock:
                 if ticket!=self._serial or self._stop.is_set():raise Cancelled
                 self._discovery=ai_music.Discovery(self._profile,self._stop)
+                self._discovery.reader=self._reader
+                self._discovery.on_match=notify
                 self._discovery.start(seed)
         try:
-            vid=yt_id(q.strip())
+            q=q.strip()[:600]
+            vid=yt_id(q)
             meta=None
             if vid:q='https://youtu.be/'+vid
             elif artist is not None:q,meta=fields(artist,q)
-            first,complete=Future(),Future()
             def collect():
                 try:
-                    def preview(partial):first.set_result((partial,complete))
-                    result=search(q,meta,preload=start_sources,preview=preview)
+                    result=search(q,meta,preload=start_sources,preview=offer)
+                    if result['errors'] and not result['results']:
+                        prior=self._library.lookup(q)
+                        if prior and prior['results']:
+                            result['results']=prior['results']
+                            result['cached']=True
                     complete.set_result(result)
-                    if not first.done():first.set_result((result,None))
+                    with self._search_lock:
+                        if not first.done():first.set_result(self._publish(result,ticket))
                 except Exception as exc:
-                    complete.set_exception(exc)
-                    if not first.done():first.set_exception(exc)
+                    if not complete.done():complete.set_exception(exc)
+                    with self._search_lock:
+                        if not first.done():first.set_exception(exc)
+            recent=self._recent(q,meta)
+            if recent:offer(recent)
             threading.Thread(target=collect,daemon=True).start()
-            d,remaining=first.result()
-            if d['errors'] and not d['results']:
-                for item in self.library():
-                    if item['q']==d['q'] and item['results']:
-                        d['results']=item['results']
-                        d['cached']=True
-                        break
-            return self._publish(d,ticket,remaining)
+            return first.result()
         except Cancelled:return None
         except ValueError as e:
             self.cancel_search(ticket)
@@ -234,28 +300,66 @@ def smoke(window):
             if window.evaluate_js(expr): return
             time.sleep(.25)
         raise RuntimeError(expr+' timed out')
+    timings=[]
+    def start_clock():
+        window.evaluate_js("""(()=>{
+            window.observeButton?.disconnect();
+            const start=performance.now();
+            window.elapsed=null;
+            window.observeButton=new MutationObserver(()=>{
+                const btn=document.querySelector('#getFlac:not(:disabled),#getKH:not(:disabled),.readyRow .primary:not(:disabled)');
+                if(btn && btn.textContent.includes('Unduh FLAC')){
+                    window.elapsed=[Math.round(performance.now()-start),!!document.querySelector('.searchState')];
+                    window.observeButton.disconnect()
+                }
+            });
+            window.observeButton.observe(document.getElementById('main'),{childList:true,subtree:true});
+        })()""")
+    def record(label):
+        timings.append(label+' '+str(window.evaluate_js("window.elapsed")))
     log=Path.cwd()/'OtoSearch-check.txt'
     try:
-        until("!!document.querySelector('.row')")
-        if not window.evaluate_js("!!document.querySelector('#artist') && !!document.querySelector('#songTitle') && document.querySelectorAll('main input').length===2"):raise RuntimeError('Artist and title fields missing')
+        until("!!document.querySelector('#recent') && document.querySelector('.logo img').naturalWidth===256")
+        if not window.evaluate_js("""getComputedStyle(document.body).backgroundColor==='rgb(12, 12, 12)' &&
+                getComputedStyle(document.documentElement).colorScheme==='dark' &&
+                document.querySelector('#recentTitle').textContent==='Riwayat pencarian' &&
+                !!document.querySelector('.historyEmpty') && !document.querySelector('#recent .row') &&
+                document.querySelector('#songTitle').required && document.querySelector('#songTitle').offsetWidth>0 &&
+                !document.querySelector('#artist').disabled && !document.querySelector('#artist').required &&
+                document.querySelector('#artist').offsetWidth>0 && !document.querySelector('#filter')"""):
+            raise RuntimeError('Missing dark theme, empty history or search fields')
         if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly')"):raise RuntimeError('Unexpected mode controls')
+        start_clock()
         window.evaluate_js("let clip1=new DataTransfer();clip1.setData('text/plain','https://www.youtube.com/watch?v=PHhHFN3SlcA');document.querySelector('#songTitle').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip1,bubbles:true,cancelable:true}));void 0")
         until("!!document.querySelector('.details')")
+        record('Sakura YouTube')
         summary=window.evaluate_js("document.getElementById('main').innerText")
         if not all(s in summary for s in ('3:57','櫻ノ詩','Hana','29,75 MB','FLAC','Trek 1')): raise ValueError(summary)
         if not window.evaluate_js("!!document.querySelector('#getKH')"):raise ValueError('KHInsider unavailable')
+        if not window.evaluate_js("document.querySelector('#artist').value===cur.m.artist && document.querySelector('#songTitle').value===cur.m.title"):
+            raise RuntimeError('Video metadata did not populate both fields')
         window.evaluate_js("document.querySelector('.details button').click()")
         until("document.querySelector('.details button').innerText.includes('Tersimpan')")
         window.evaluate_js("go('saved');document.querySelector('.row').click()")
         until("!!document.querySelector('.details')")
-        window.evaluate_js("go('home');find('https://youtu.be/B2iReisKmTk');void 0")
+        window.evaluate_js("go('home')")
+        until("document.querySelector('#recent .row')?.innerText.includes('櫻ノ詩')")
+        window.evaluate_js("document.querySelector('#recent .row').click()")
+        until("document.querySelector('.details h2')?.innerText.includes('櫻ノ詩')")
+        window.evaluate_js("go('home')")
+        start_clock()
+        window.evaluate_js("find('https://youtu.be/B2iReisKmTk');void 0")
         until("!!document.querySelector('.details')")
+        record('Negai YouTube')
         old=window.evaluate_js("document.getElementById('main').innerText")
         if not all(s in old for s in ('5:13','願い星','Luna','Dengar di YouTube','FLAC','Bilibili')): raise ValueError(old)
         summary+='\n'+old
         def unified(query,artist=""):
-            window.evaluate_js("go('home');document.querySelector('#artist').value="+json.dumps(artist)+";document.querySelector('#songTitle').value="+json.dumps(query)+";document.querySelector('#submit').click();void 0")
+            window.evaluate_js("go('home')")
+            start_clock()
+            window.evaluate_js("document.querySelector('#artist').value="+json.dumps(artist)+";document.querySelector('#songTitle').value="+json.dumps(query)+";document.querySelector('#submit').click();void 0")
             until("!!cur && !pending && !!cur.ai",900)
+            record(query)
             detail=window.evaluate_js("document.getElementById('main').innerText")
             if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly,.aiBox,.webLinks') || /AI lokal|Hasil web|Cari dengan AI|Cari web saja/i.test(document.body.innerText)"):
                 raise RuntimeError(detail)
@@ -266,6 +370,14 @@ def smoke(window):
             if not window.evaluate_js("!!cur.results[sel]?.ai_verified && !!document.querySelector('#getKH')"):
                 raise RuntimeError(detail)
             summary+='\nPASS merged catalogue\n'+detail
+        if '--test-speed' in sys.argv:
+            window.evaluate_js("go('home')")
+            start_clock()
+            window.evaluate_js("find('CLANNAD OP - Mag Mell','');void 0")
+            until("!!document.querySelector('#getKH') && !!pending",100)
+            record('Mag Mell repeated')
+            if not window.evaluate_js("!!cur.results[sel].recent_at"):raise RuntimeError('Cache not used')
+            unified('構えよ','しゃけごん')
         if '--test-web' in sys.argv:
             detail=unified('Canon in F minor, B. 129a','Chopin')
             if not window.evaluate_js("!!cur.ai.web.pages.length && !!document.querySelector('#otherSources')"):
@@ -304,7 +416,7 @@ def smoke(window):
             japanese=window.evaluate_js("document.getElementById('main').innerText")
             if '千本桜' not in japanese or 'VocaDB' not in japanese:raise ValueError(japanese)
             summary+='\n'+japanese
-        log.write_text('PASS search/save/reopen\n'+summary,encoding='utf8')
+        log.write_text('PASS search/save/reopen\n'+'\n'.join(timings)+'\n'+summary,encoding='utf8')
     except Exception:
         log.write_text(traceback.format_exc()+'\n'+str(window.evaluate_js("document.body.innerText")),encoding='utf8')
     finally: window.destroy()
@@ -316,10 +428,14 @@ def main():
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('OtoSearch.Music.1')
     profile=Path(tempfile.mkdtemp(prefix='oto-test-')) if testing else HOME
     app=App(profile,Path.cwd()/'test-downloads' if testing else None)
-    win=webview.create_window('OtoSearch 1.8',html=(ROOT/'index.html').read_text('utf8'),js_api=app,width=1120,height=775,
-         min_size=(780,580),background_color='#101114',text_select=True,zoomable=True,hidden=testing)
+    logo='data:image/png;base64,'+base64.b64encode((ROOT/'logo.png').read_bytes()).decode('ascii')
+    html=(ROOT/'index.html').read_text('utf8').replace('src="logo.png"','src="'+logo+'"')
+    win=webview.create_window('OtoSearch 2.3.2',html=html,js_api=app,width=1120,height=775,
+         min_size=(780,580),background_color='#0c0c0c',text_select=True,zoomable=True,hidden=testing)
+    win.events.before_show+=lambda:dark_caption(win.native)
+    win.events.loaded+=app._warm
+    win.events.closing+=app._reader.close
     win.events.closing+=app.cancel_download
     win.events.closing+=app.cancel_search
     webview.start(smoke if testing else None,win if testing else None,gui='edgechromium',icon=str(ROOT/'oto.ico'),storage_path=str(profile/'webview'))
 if __name__=='__main__':main()
-

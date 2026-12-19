@@ -1,14 +1,32 @@
-# OtoSearch 1.8 untuk Windows x64
+# OtoSearch 2.3.2 untuk Windows x64
 
-Buka OtoSearch-1.8.exe. Riwayat dan simpanan versi sebelumnya tetap tersedia. Aplikasi menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak perlu Python, akun, atau kunci API. File .exe ini dibuat lokal dan belum ditandatangani secara digital.
+Buka OtoSearch-2.3.2.exe. Riwayat dan simpanan versi sebelumnya tetap tersedia. Aplikasi menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak perlu Python, akun, atau kunci API. File .exe ini dibuat lokal dan belum ditandatangani secara digital.
+
+## Tampilan dan pencarian versi 2.3.2
+
+OtoSearch memakai tema gelap monokrom dengan dua kolom pencarian. Sampul album tampil dalam skala abu-abu tanpa mengubah file aslinya. Piringan berputar saat kolom aktif atau pencarian awal berjalan. Gerakan mengikuti pengaturan aksesibilitas Windows. Beranda menampilkan lima pencarian terbaru. Klik judul untuk membuka hasilnya atau buka tab **Riwayat** untuk melihat semua pencarian.
+
+Logo hitam-putih ada di bilah navigasi dan ikon Windows. Tekan logo untuk kembali ke pencarian. Gambar piringan hitam menandai lagu tanpa sampul. Buka **Kecocokan metadata** di bawah baris unduhan untuk melihat alasan pemilihan lagu.
+
+Aplikasi mulai membaca hasil web begitu daftar tautan tersedia. Setiap mesin pencari dapat mengirim satu kandidat dengan judul dan petunjuk FLAC untuk diperiksa lebih awal. Pemeriksaan ini dihitung dalam batas enam halaman. Hasil berikutnya tetap dinilai dan tautan yang sama untuk konteks yang sama hanya diperiksa sekali. Target tombol aktif di bawah lima detik bergantung pada jaringan, respons situs, dan ketersediaan lagu.
 
 ## Satu pencarian untuk semua sumber
 
-1. Isi **Judul lagu**. Isi **Artis** jika tahu penyanyinya, lalu tekan Enter atau **Cari**. Contohnya, masukkan Hana di Artis dan Sakura no Uta di Judul lagu. Jika tahu nama game, kamu juga bisa mengetik **CLANNAD OP - Mag Mell** di Judul lagu. Tautan YouTube yang ditempel di Judul lagu langsung memulai pencarian dan mengisi kedua kolom dari metadata video.
+1. Isi **Judul lagu** dan tambahkan **Artis** bila diketahui. Tekan Enter atau **Cari**. Contohnya, isi judul **Sakura no Uta** dan artis **Hana**. Untuk menyertakan nama game, masukkan **CLANNAD OP - Mag Mell** di kolom judul. Tempel tautan YouTube di **Judul lagu** untuk mencari otomatis. Hasil akan mengisi judul dan artis dari metadata yang tersedia.
 2. Kamu bisa membuka, menyimpan, atau mengunduh hasil awal selama aplikasi memeriksa sumber lain. Pencarian juga berjalan ketika hasil awal sudah memiliki FLAC. Saat hasil baru muncul, pilihan yang sudah kamu klik tetap dipertahankan.
-3. Jika belum ada unduhan pada kartu utama, aplikasi menampilkan kandidat FLAC siap unduh yang paling cocok setelah pemeriksaan selesai. Buka **Siap diunduh** untuk pilihan lain. Periksa kembali artis dan versi, lalu tekan **Unduh FLAC**. Berkas disimpan di Downloads\OtoSearch.
+3. Begitu ada FLAC yang cocok, tombol **Unduh FLAC** bisa langsung digunakan. Jika kamu sudah memilih lagu lain, tombol baru muncul di daftar **Siap diunduh**. Buka **Siap diunduh** untuk pilihan lain. Periksa kembali artis dan versi, lalu tekan **Unduh FLAC**. Berkas disimpan di Downloads\OtoSearch.
 4. Tekan **Batal** untuk menghentikan pemeriksaan lanjutan dan mempertahankan hasil awal. Pencarian baru menggantikan pencarian sebelumnya. Membuka hasil dari riwayat atau favorit tidak mengulang pencarian. Tekan **Cari** untuk memperbaruinya.
 5. **Sumber lain** menyatukan tautan toko, katalog dan halaman terkait. Sebagian situs memerlukan login, pembelian, atau konfirmasi. Gunakan hanya berkas yang boleh kamu unduh. Tautan KHInsider langsung tetap membuka halaman sumber di aplikasi.
+
+## Unduhan selama pencarian
+
+Aplikasi menyiapkan pembaca katalog terisolasi dan model pencocokan lokal saat dibuka. Langkah ini memakai RAM dan CPU lebih awal. Aplikasi baru mengirim kueri saat pencarian dimulai.
+
+Saat satu sumber menemukan FLAC yang sesuai, OtoSearch menyimpan kandidat itu sebelum menampilkan tombolnya. Klik **Unduh FLAC** tanpa menunggu tulisan “Memeriksa sumber lain…” hilang. **Batal** di sebelah tulisan itu menghentikan pencarian tambahan. Untuk membatalkan transfer, gunakan tombol pada panel unduhan.
+
+Jika pencarian yang sama pernah menemukan FLAC dengan tanda tangan header atau checksum dalam 24 jam terakhir, hasil itu bisa ditampilkan lebih dulu. Aplikasi menandainya sebagai hasil riwayat. Sumber tetap dicari ulang dan file diperiksa saat diunduh. Jika tautan sudah berubah, tunggu hasil pencarian baru. Menghapus riwayat menghapus juga hasil cepat yang tidak disimpan sebagai favorit.
+
+Target lima detik berlaku untuk waktu hingga tombol unduh pertama tersedia. Pencarian yang belum pernah dilakukan, situs yang lambat, atau ketersediaan FLAC yang terbatas bisa memperpanjang waktu tunggu. Pencarian tetap berjalan setelah lima detik.
 
 ## Pencarian paralel
 
@@ -35,16 +53,16 @@ Aplikasi mencocokkan nama lagu dengan nama berkas, teks tautan atau tag FLAC, la
 
 ## Mencari lagu
 
-1. Isi kolom **Artis** dan **Judul lagu** secara terpisah. Ctrl+K memilih kolom **Judul lagu**.
+1. Ctrl+K memilih kolom **Judul lagu**. Tekan Tab untuk pindah ke **Artis**.
 2. Link YouTube yang ditempel langsung memulai pencarian. Untuk teks yang diketik, tekan Enter atau Cari. Contoh untuk mencoba unduhan — https://youtu.be/NPdgPZ0u3zQ
 3. Bandingkan kredit dan durasinya. Klik kandidat lain jika ada, lalu tekan Simpan untuk menandai pilihanmu. Buka lagi lewat Tersimpan.
 4. Tombol YouTube, Bilibili, VGMdb dan Spotify membuka pencarian di browser. KHInsider dibuka di dalam OtoSearch. Tombol pada kartu utama membuka halaman rilis, tautan rekaman yang sudah dikurasi, atau cuplikan iTunes jika tersedia.
 
 ## Unduhan KHInsider
 
-1. Tempel https://youtu.be/PHhHFN3SlcA untuk Sakura no Uta atau https://youtu.be/B2iReisKmTk untuk Negai Boshi. Kedua contoh juga ada di **Contoh lagu**.
+1. Tempel https://youtu.be/PHhHFN3SlcA untuk Sakura no Uta atau https://youtu.be/B2iReisKmTk untuk Negai Boshi.
 2. Tekan **Unduh FLAC**. OtoSearch membuka halaman KHInsider dalam WebView2 terpisah dan memeriksa tautan Download FLAC yang tampil, nomor trek, nama dan durasi. Pemilihan langsung juga tersedia untuk trek yang sudah diperiksa lewat AI lokal. Versi piano atau instrumental tidak dipilih otomatis.
-3. Untuk album lainnya, tempel link halaman album atau halaman lagu dari https://downloads.khinsider.com/ di kolom **Judul lagu**. Kamu juga dapat menekan KHInsider di bagian katalog hasil. Pilih album, buka trek dan tekan **Unduh FLAC** pada bilah atas atau tautan Download FLAC di halaman.
+3. Untuk album lainnya, tempel link halaman album atau halaman lagu dari https://downloads.khinsider.com/ di kolom pencarian. Kamu juga dapat menekan KHInsider di bagian katalog hasil. Pilih album, buka trek dan tekan **Unduh FLAC** pada bilah atas atau tautan Download FLAC di halaman.
 4. Setelah selesai, tekan **Buka folder**. File disimpan di Downloads\OtoSearch. Untuk lagu yang dipilih secara manual nama file diawali dengan KHInsider.
 
 Jika situs meminta verifikasi, ikuti langkah di jendela KHInsider. Bila situs tidak menyediakan FLAC atau memblokir akses, aplikasi tidak dapat memaksakan unduhan. Menutup jendela pemilihan membatalkan proses. Klik Browser di kartu sumber untuk membuka halaman di browser biasa. OtoSearch tidak mengonversi berkas MP3. Ekstensi .mp3 pada URL halaman trek KHInsider bisa mengarah ke halaman berisi pilihan MP3 dan FLAC.
@@ -53,7 +71,7 @@ Saat menggunakan fitur ini, situs beserta server unduhannya menerima permintaan 
 
 ## Contoh lagu
 
-Di halaman awal, tekan **Contoh lagu** untuk memilih contoh dari katalog baru. Lagu baru dapat dicari langsung lewat judul atau link YouTube. Bila ada kandidat lain yang dapat diunduh, periksa bagian **Siap diunduh**. Sumber yang berbeda bisa memuat aransemen yang berbeda.
+Lagu baru dapat dicari langsung lewat judul atau link YouTube. Bila ada kandidat lain yang dapat diunduh, periksa bagian **Siap diunduh**. Sumber yang berbeda bisa memuat aransemen yang berbeda.
 
 - Musicubicle menyediakan musik latar karya しゃけごん, termasuk musik bergaya RPG. Contoh “しゃけごん - 構えよ”. https://www.musicubicle.com/contents/free-music-by-syakegon
 - OpenGameArt menyediakan musik untuk game yang diunggah kreatornya. Aplikasi mencari judul yang sesuai pada kategori Music dengan lampiran FLAC tunggal atau nama berkas yang cocok. Contoh “Digital Showdown”. https://opengameart.org/content/digital-showdown
@@ -71,7 +89,7 @@ Semua pencarian video memeriksa katalog publik Internet Archive, termasuk lagu y
 
 Tidak ada konversi dari YouTube. Format berkas dan checksum yang sesuai tidak membuktikan kualitas master. File dari sumber publik dapat berupa konversi dari format lain. Metadata pencarian tidak memastikan rekaman identik.
 
-Jika tidak ada hasil FLAC, aplikasi mengecek tautan pembelian dari MusicBrainz bila ID rilis terkait tersedia. Pencarian manual di Qobuz, Bandcamp, OTOTOY dan KHInsider tersedia melalui tombol masing-masing. Format harus dicek di toko. Jika judul salah, perbaiki melalui tombol Koreksi judul pada hasil kosong atau ketik ulang di kolom **Judul lagu**.
+Jika tidak ada hasil FLAC, aplikasi mengecek tautan pembelian dari MusicBrainz bila ID rilis terkait tersedia. Pencarian manual di Qobuz, Bandcamp, OTOTOY dan KHInsider tersedia melalui tombol masing-masing. Format harus dicek di toko. Jika judul salah, perbaiki melalui tombol Koreksi judul pada hasil kosong atau ketik ulang di kolom pencarian.
 
 ## Cara membaca hasil
 
@@ -82,7 +100,7 @@ Pencarian otomatis memakai katalog MusicBrainz dan iTunes. Skor metadata adalah 
 Indeks lokal memuat delapan trek CD GLOV-2020 dari MusicBrainz dan 15 trek MAKURA-801-V1 dari KHInsider. Tautan serta data FLAC kedua album dikurasi manual. Indeks dicocokkan dengan metadata lagu, terlepas dari ID video.
 - https://downloads.khinsider.com/game-soundtracks/album/sakura-no-uta-vocal-cd-2015
 - https://downloads.khinsider.com/game-soundtracks/album/einstein-yori-ai-wo-komete-complete-vocal-collection-2020
- Gambar sampul OtoSearch adalah ilustrasi pengganti bila katalog tidak menyediakan gambar.
+
 - https://musicbrainz.org/release/c4636175-2428-42aa-9ec5-26a91ecc4ff9
 - https://www.youtube.com/watch?v=i1nZhqPa0Xs
 
@@ -115,3 +133,5 @@ Opsi --self-test --test-providers menggunakan profil uji, mengunduh contoh Music
 Opsi --self-test --test-web menguji pencarian web untuk Canon in F minor dari Chopin. Opsi --self-test --test-ai menguji pencarian terpadu dengan Mag Mell dari CLANNAD di profil sementara tanpa mengunduh lagu penuh.
 
 Opsi --self-test --test-kh menguji tombol kedua trek KHInsider sampai transfer selesai ke folder test-downloads di direktori kerja.
+
+Uji waktu tombol dengan --self-test --test-ai --test-speed --test-web. Di OtoSearch-check.txt, angka pertama menyatakan waktu dalam milidetik dari awal tindakan uji sampai tombol aktif masuk ke tampilan. Nilai True menyatakan pencarian sumber lain masih berjalan saat itu.

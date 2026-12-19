@@ -1,3 +1,5 @@
 model/model_quantized.onnx filter=lfs diff=lfs merge=lfs -text
 OtoSearch-1.7.exe filter=lfs diff=lfs merge=lfs -text
 OtoSearch-1.8.exe filter=lfs diff=lfs merge=lfs -text
+OtoSearch-2.3.2.exe filter=lfs diff=lfs merge=lfs -text
+model/tokenizer.json -text

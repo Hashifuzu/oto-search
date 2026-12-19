@@ -53,7 +53,7 @@ def archive_files(fetch, key, m, identifier):
             url=url,provider='Internet Archive',archive=url,flac=dict(source='Internet Archive',size=f'{size/1048576:.2f}',file=name,url=url,item=identifier,bytes=int(size),sha1=checksum,ready=ready,license=license_url)))
     return rows
 
-def archive_search(fetch,key,m,albums=(),seen=None):
+def archive_search(fetch,key,m,albums=(),seen=None,notify=None):
     """Search by song, then inspect track lists on candidate album pages."""
     title,artist=clean(m['title']),clean(m['artist'])
     if len(title)<2 or (not artist and not m['duration']):return []
@@ -76,9 +76,12 @@ def archive_search(fetch,key,m,albums=(),seen=None):
     rows=[]
     with futures.ThreadPoolExecutor(4) as pool:
         checks=[pool.submit(archive_files,fetch,key,m,i) for i in ids]
-        for job in checks:
-            try: rows.extend(job.result())
-            except (ValueError,TypeError,KeyError,AttributeError,OSError): continue
+        batches={}
+        for job in futures.as_completed(checks):
+            try:batches[job]=job.result()
+            except (ValueError,TypeError,KeyError,AttributeError,OSError):continue
+            if notify and batches[job]:notify(batches[job])
+        for job in checks:rows.extend(batches.get(job,()))
     return rows
 
 def shops(fetch,release):

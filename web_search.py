@@ -74,22 +74,26 @@ def browser(profile,stop,queries):
             todo=list(queries)
             state=dict(start=time.monotonic(),current=None,task=None,ready=0,nav=None)
             timer=W.Timer()
-            timer.Interval=200
+            timer.Interval=50
             def close():
                 timer.Stop()
                 form.Close()
             def advance():
                 if not todo or stop.is_set():return close()
                 name=todo.pop(0)
-                state.update(start=time.monotonic(),current=name,task=None,ready=0,nav=None)
+                state.update(start=time.monotonic(),current=name,task=None,ready=0,nav=None,complete=0)
                 view.CoreWebView2.Navigate(ENGINES[name]+quote(queries[name][:225],safe=''))
             def starting(sender,e):
                 if not str(e.Uri).startswith(ENGINES[state['current']].split('?')[0]+'?'):
                     e.Cancel=True
                 else:state['nav']=e.NavigationId
+            def parsed(sender,e):
+                if e.NavigationId==state['nav']:state['ready']=time.monotonic()
             def loaded(sender,e):
                 if e.NavigationId==state['nav']:
-                    state['ready']=time.monotonic()+.4 if e.IsSuccess else -1
+                    state['complete']=time.monotonic()
+                    if not e.IsSuccess:state['ready']=-1
+                    elif not state['ready']:state['ready']=state['complete']
             def block(sender,e):e.Handled=True
             def download(sender,e):e.Cancel=True;e.Handled=True
             def ready(sender,e):
@@ -100,6 +104,7 @@ def browser(profile,stop,queries):
                 core.Settings.AreDefaultScriptDialogsEnabled=False
                 core.Settings.AreDevToolsEnabled=False
                 core.NavigationStarting+=starting
+                core.DOMContentLoaded+=parsed
                 core.NavigationCompleted+=loaded
                 core.NewWindowRequested+=block
                 core.DownloadStarting+=download
@@ -117,7 +122,12 @@ def browser(profile,stop,queries):
                         state['task']=view.CoreWebView2.ExecuteScriptAsync(HEADINGS)
                     elif task.IsCompleted:
                         if not task.IsFaulted and not task.IsCanceled:
-                            pages[state['current']]=json.loads(task.Result) or []
+                            rows=json.loads(task.Result) or []
+                            # Dynamic results can arrive after the initial DOM.
+                            if len(rows)<3 and (not state['complete'] or now-state['complete']<.55):
+                                state.update(task=None,ready=now+.1)
+                                return
+                            pages[state['current']]=rows
                         advance()
                 except Exception:close()
             view.CoreWebView2InitializationCompleted+=ready
@@ -137,16 +147,7 @@ def browser(profile,stop,queries):
     if stop.is_set():raise Cancelled
     return pages
 
-def search(profile,stop,m,songs,games,albums):
-    q=queries(m,songs,games,albums)
-    pages={}
-    # Independent views keep search navigation, timeouts and failures separate.
-    with futures.ThreadPoolExecutor(2) as pool:
-        jobs=[pool.submit(browser,profile,stop,{name:term}) for name,term in q.items()]
-        for job in jobs:
-            try:pages.update(job.result())
-            except Cancelled:raise
-            except Exception:continue
+def sites_from(pages):
     sites={}
     for name,rows in pages.items():
         for title,raw,snippet in rows:
@@ -154,4 +155,19 @@ def search(profile,stop,m,songs,games,albums):
             if not url:continue
             host=urlsplit(url).hostname
             sites.setdefault(url,dict(name=title,extra=snippet,source=host,url=url,via=name))
-    return list(sites.values()),[name for name in q if not pages.get(name)]
+    return list(sites.values())
+
+def search(profile,stop,m,songs,games,albums,on_batch=None):
+    q=queries(m,songs,games,albums)
+    pages={}
+    # Dispatch strong leads immediately but keep final tie-breaking deterministic.
+    with futures.ThreadPoolExecutor(2) as pool:
+        jobs=[pool.submit(browser,profile,stop,{name:term}) for name,term in q.items()]
+        for job in futures.as_completed(jobs):
+            try:batch=job.result()
+            except Cancelled:raise
+            except Exception:continue
+            if stop.is_set():raise Cancelled
+            pages.update(batch)
+            if on_batch:on_batch(sites_from(batch))
+    return sites_from({n:pages.get(n,[]) for n in q}),[n for n in q if not pages.get(n)]
