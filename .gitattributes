@@ -1,0 +1,2 @@
+model/model_quantized.onnx filter=lfs diff=lfs merge=lfs -text
+OtoSearch-1.7.exe filter=lfs diff=lfs merge=lfs -text

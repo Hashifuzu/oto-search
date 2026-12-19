@@ -1,0 +1,278 @@
+"""Local native shell. Audio never leaves this PC. Optional lookup sends a fingerprint."""
+import os, subprocess as sp, shutil, json, sys, time, ctypes
+from pathlib import Path
+import webview, khinsider, threading, ai_music
+from downloads import Downloads, Cancelled
+from engine import ROOT, HOME, Library, search, fetch, urlencode, parse, yt_id
+EXTS=('mp3','m4a','ogg','flac','wav','aac','opus','mp4','webm')
+def run(cmd):
+    p=sp.run(cmd,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.PIPE,timeout=55,creationflags=sp.CREATE_NO_WINDOW)
+    if p.returncode: raise ValueError('Audio tidak bisa dibaca. Gunakan FFmpeg dengan dukungan Chromaprint dan file audio yang valid.')
+    return p.stdout
+def fingerprint(path,fmt='raw'):
+    if not shutil.which('ffmpeg') or not shutil.which('ffprobe'):
+        raise ValueError('Fitur audio memerlukan FFmpeg dan FFprobe di PATH Windows.')
+    p=['-v','error','-protocol_whitelist','file','-format_whitelist','mp3,mov,flac,ogg,wav,aac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm']
+    fp=run(['ffmpeg',*p,'-i',path,'-map','0:a:0','-t','120' if fmt=='base64' else '480','-ac','1','-ar','11025','-f','chromaprint','-fp_format',fmt,'pipe:1'])
+    if len(fp)<120: raise ValueError('Pilih cuplikan musik minimal 15 detik.')
+    return fp
+def compare(x,y):
+    if len(x)>len(y):x,y=y,x
+    # At each alignment count the differing bits in a run of Chromaprint frames.
+    size=min(len(x)//4,160)
+    best=1.
+    for anchor in sorted({0,(len(x)//4-size)//2,len(x)//4-size}):
+        a=int.from_bytes(x[4*anchor:4*(anchor+size)],'little')
+        if len(set(x[4*anchor:4*(anchor+size)]))<12:continue
+        for offset in range(0,len(y)-size*4+1,4):
+            dist=(a^int.from_bytes(y[offset:offset+4*size],'little')).bit_count()/(32*size)
+            best=min(best,dist)
+    if best==1: raise ValueError('Cuplikan terlalu hening untuk dibandingkan.')
+    return round((1-best)*100,1)
+def identify(path,client,user):
+    fp=fingerprint(path,'base64').decode().strip()
+    duration=round(float(run(['ffprobe','-v','error','-protocol_whitelist','file','-show_entries','format=duration','-of','csv=p=0',path]).decode().strip()))
+    params=dict(client=client.strip(),duration=duration,fingerprint=fp,meta='recordings',format='json')
+    if user.strip():params['user']=user.strip()
+    info=fetch('https://api.acoustid.org/v2/lookup',data=urlencode(params).encode(),timeout=15)
+    if info.get('status')!='ok':raise ValueError('AcoustID menolak pencarian. Cek kunci API.')
+    for obj in sorted(info['results'],key=lambda x:-x['score']):
+        for r in obj.get('recordings',[]):
+            if not r.get('title') or obj['score']<.45:continue
+            title=r['title']
+            artist=', '.join(a['name'] for a in r.get('artists',[]))
+            query=(artist+' - ' if artist else '')+title
+            m=parse(query,duration=duration)
+            m.update(title=title,artist=artist,acoustid=round(100*obj['score']))
+            return search(query,m)
+    raise ValueError('Sidik audio belum dikenali AcoustID. Coba rekaman yang lebih panjang.')
+class App:
+    def __init__(self,profile,test_dir=None):
+        self._profile=profile
+        self._testing=test_dir is not None
+        self._library=Library(profile)
+        self._downloads=Downloads(test_dir)
+        self._scan_lock=threading.Lock()
+        self._search_lock=threading.Lock()
+        self._serial=0
+        self._stop=threading.Event()
+        self._pending=None
+    def _begin(self):
+        with self._search_lock:
+            self._stop.set()
+            self._stop=threading.Event()
+            self._serial+=1
+            self._pending=None
+            return self._serial
+    def cancel_search(self,ticket=None):
+        with self._search_lock:
+            if ticket is None or ticket==self._serial:
+                self._stop.set()
+                self._pending=None
+    def _publish(self,d,ticket):
+        with self._search_lock:
+            if ticket!=self._serial or self._stop.is_set():return None
+            self._library.put(d)
+            self._pending=d['q']
+            return dict(d,ticket=ticket)
+    def complete_search(self,ticket):
+        # Only the latest lookup can commit results. Serialize use of the local model.
+        with self._scan_lock:
+            with self._search_lock:
+                if ticket!=self._serial or not self._pending:return None
+                q,stop=self._pending,self._stop
+                self._pending=None
+            try:
+                item=next((x for x in self.library() if x['q']==q),None)
+                if not item:return None
+                initial=list(item['results'])
+                d=ai_music.research(item,self._profile,stop,lambda _:None,'all')
+                ai_music.merge_results(d,initial)
+                with self._search_lock:
+                    if stop.is_set() or ticket!=self._serial:return None
+                    if not any(x['q']==q and x['ts']==d['ts'] for x in self.library()):return None
+                    self._library.put(d)
+                return d
+            except Cancelled:return None
+            except Exception:
+                if self._testing:raise
+                return dict(error='Sebagian sumber tidak dapat diperiksa.')
+    def download(self,q,index,checksum):
+        # JS can only select an entry that this instance discovered and saved.
+        row=next((x for x in self.library() if x['q']==q),None)
+        if row and isinstance(index,int) and 0<=index<len(row['results']):
+            track=row['results'][index]
+            f=track.get('flac',{})
+            if f.get('ready') and checksum and (f.get('token') or f.get('sha1'))==checksum:
+                return self._downloads.start(track)
+        return {'error':'Hasil sudah berubah. Cari ulang sebelum mengunduh.'}
+    def kh(self,mode,q,index=0):
+        track=None
+        title='KHInsider'
+        if mode=='track':
+            row=next((r for r in self.library() if r['q']==q),None)
+            if not row or not isinstance(index,int) or not 0<=index<len(row['results']):
+                return {'error':'Hasil berubah. Cari ulang lagu ini.'}
+            track=row['results'][index]
+            if track.get('flac',{}).get('source')!='KHInsider':
+                return {'error':'Sumber lagu ini bukan KHInsider.'}
+            url=khinsider.track_page(track)
+            title=track['title']
+        elif mode=='browse':
+            url=q.strip()
+        else:return {'error':'Pilih trek atau album KHInsider.'}
+        if not khinsider.allowed_page(url):return {'error':'Gunakan tautan album atau lagu dari downloads.khinsider.com.'}
+        def resolve(a,cancel,progress):
+            return khinsider.resolve(a,self._profile,cancel,progress,self._testing)
+        return self._downloads.start(dict(title=title,page=url,track_data=track),resolve)
+    def download_status(self):
+        return self._downloads.get()
+    def cancel_download(self):
+        self._downloads.cancel.set()
+    def open_downloads(self):
+        if self._downloads.root.is_dir():
+            os.startfile(str(self._downloads.root))
+            return True
+        return False
+    def library(self,action='',q='',selection=0):
+        return self._library.listing(action,q,selection)
+    def find(self,q):
+        ticket=self._begin()
+        try:
+            vid=yt_id(q.strip())
+            if vid: q='https://youtu.be/'+vid
+            d=search(q)
+            if d['errors'] and not d['results']:
+                for item in self.library():
+                    if item['q']==d['q'] and item['results']: return dict(item,cached=True)
+            return self._publish(d,ticket)
+        except ValueError as e:
+            for item in self.library():
+                if item['q']==q.strip() and item['results']: return dict(item,cached=True)
+            return dict(error=str(e))
+        except Exception:
+            return dict(error='Pencarian gagal. Coba ulangi dengan judul dan nama penyanyi.')
+    def audio(self,mode,client='',user=''):
+        try:
+            files=webview.windows[0].create_file_dialog(webview.FileDialog.OPEN,allow_multiple=mode=='compare',
+                file_types=('Musik ('+';'.join('*.'+x for x in EXTS)+')',))
+            if not files:return None
+            if mode=='compare':
+                if len(files)!=2:raise ValueError('Pilih tepat dua file sekaligus dengan Ctrl + klik.')
+                return dict(score=compare(*[fingerprint(p) for p in files]),names=[os.path.basename(p) for p in files])
+            ticket=self._begin()
+            d=identify(files[0],client,user)
+            return self._publish(d,ticket)
+        except ValueError as e: return dict(error=str(e))
+        except Exception: return dict(error='Gagal membaca audio atau menghubungi AcoustID. Cek file, koneksi dan kunci API.')
+    def paste(self):
+        u=ctypes.windll.user32
+        k=ctypes.windll.kernel32
+        u.GetClipboardData.restype=ctypes.c_void_p
+        k.GlobalLock.argtypes=[ctypes.c_void_p]
+        k.GlobalLock.restype=ctypes.c_void_p
+        k.GlobalUnlock.argtypes=[ctypes.c_void_p]
+        if not u.OpenClipboard(None):return ''
+        try:
+            h=u.GetClipboardData(13)
+            ptr=k.GlobalLock(h) if h else None
+            if not ptr:return ''
+            try:return ctypes.wstring_at(ptr).strip()[:600]
+            finally:k.GlobalUnlock(h)
+        finally:u.CloseClipboard()
+def smoke(window):
+    """Exercise the real WebView bridge in an isolated profile."""
+    import traceback
+    def until(expr,tries=180):
+        for _ in range(tries):
+            if window.evaluate_js(expr): return
+            time.sleep(.25)
+        raise RuntimeError(expr+' timed out')
+    log=Path.cwd()/'OtoSearch-check.txt'
+    try:
+        until("!!document.querySelector('.row')")
+        if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly')"):raise RuntimeError('Unexpected mode controls')
+        window.evaluate_js("let clip1=new DataTransfer();clip1.setData('text/plain','https://www.youtube.com/watch?v=PHhHFN3SlcA');document.querySelector('#query').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip1,bubbles:true,cancelable:true}));void 0")
+        until("!!document.querySelector('.details')")
+        summary=window.evaluate_js("document.getElementById('main').innerText")
+        if not all(s in summary for s in ('3:57','櫻ノ詩','Hana','29,75 MB','FLAC','Trek 1')): raise ValueError(summary)
+        if not window.evaluate_js("!!document.querySelector('#getKH')"):raise ValueError('KHInsider unavailable')
+        window.evaluate_js("document.querySelector('.details button').click()")
+        until("document.querySelector('.details button').innerText.includes('Tersimpan')")
+        window.evaluate_js("go('saved');document.querySelector('.row').click()")
+        until("!!document.querySelector('.details')")
+        window.evaluate_js("go('home');find('https://youtu.be/B2iReisKmTk');void 0")
+        until("!!document.querySelector('.details')")
+        old=window.evaluate_js("document.getElementById('main').innerText")
+        if not all(s in old for s in ('5:13','願い星','Luna','Dengar di YouTube','FLAC','Bilibili')): raise ValueError(old)
+        summary+='\n'+old
+        def unified(query):
+            window.evaluate_js("go('home');document.querySelector('#query').value="+json.dumps(query)+";document.querySelector('#submit').click();void 0")
+            until("!!cur && !pending && !!cur.ai",900)
+            detail=window.evaluate_js("document.getElementById('main').innerText")
+            if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly,.aiBox,.webLinks') || /AI lokal|Hasil web|Cari dengan AI|Cari web saja/i.test(document.body.innerText)"):
+                raise RuntimeError(detail)
+            if not window.evaluate_js("cur.ai.mode==='all' && !!cur.ai.web"):raise RuntimeError(detail)
+            return detail
+        if '--test-ai' in sys.argv:
+            detail=unified('CLANNAD OP - Mag Mell')
+            if not window.evaluate_js("!!cur.results[sel]?.ai_verified && !!document.querySelector('#getKH')"):
+                raise RuntimeError(detail)
+            summary+='\nPASS merged catalogue\n'+detail
+        if '--test-web' in sys.argv:
+            detail=unified('Chopin - Canon in F minor, B. 129a')
+            if not window.evaluate_js("!!cur.ai.web.pages.length && !!document.querySelector('#otherSources')"):
+                raise RuntimeError(detail)
+            summary+='\nPASS merged links\n'+detail
+        if '--test-kh' in sys.argv:
+            for vid,expected in [('B2iReisKmTk','Negai Boshi'),('PHhHFN3SlcA','Sakura no Uta')]:
+                if vid=='PHhHFN3SlcA':
+                    window.evaluate_js("go('home');find('https://youtu.be/PHhHFN3SlcA');void 0")
+                until("!!document.querySelector('#getKH')")
+                window.evaluate_js("document.getElementById('transfer').dataset.state='';document.getElementById('getKH').click()")
+                until("['error','cancelled','done'].includes(document.getElementById('transfer').dataset.state)",720)
+                outcome=window.evaluate_js("document.getElementById('transfer').innerText")
+                if 'Unduhan selesai' not in outcome or expected not in outcome:raise RuntimeError(outcome)
+                summary+='\n'+outcome
+        if '--test-transfer' in sys.argv:
+            window.evaluate_js("""go('home');let clip=new DataTransfer();clip.setData('text/plain','https://www.youtube.com/watch?v=NPdgPZ0u3zQ');document.querySelector('#query').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip,bubbles:true,cancelable:true}));void 0""")
+            until("!!document.querySelector('#getFlac')")
+            summary+='\n'+window.evaluate_js("document.getElementById('main').innerText")
+            window.evaluate_js("document.getElementById('getFlac').click()")
+            until("['error','done'].includes(document.getElementById('transfer').dataset.state)")
+            outcome=window.evaluate_js("document.getElementById('transfer').innerText")
+            if 'Unduhan selesai' not in outcome:raise RuntimeError(outcome)
+            summary+='\n'+outcome
+        if '--test-providers' in sys.argv:
+            window.evaluate_js("go('home');find('しゃけごん - 構えよ');void 0")
+            until("!!document.querySelector('#getFlac')")
+            summary+='\n'+window.evaluate_js("document.getElementById('main').innerText")
+            window.evaluate_js("document.getElementById('getFlac').click()")
+            until("['error','done'].includes(document.getElementById('transfer').dataset.state)")
+            outcome=window.evaluate_js("document.getElementById('transfer').innerText")
+            if 'Unduhan selesai' not in outcome:raise RuntimeError(outcome)
+            summary+='\n'+outcome
+            window.evaluate_js("go('home');find('https://youtu.be/shs0rAiwsGQ');void 0")
+            until("!!document.querySelector('.details')")
+            japanese=window.evaluate_js("document.getElementById('main').innerText")
+            if '千本桜' not in japanese or 'VocaDB' not in japanese:raise ValueError(japanese)
+            summary+='\n'+japanese
+        log.write_text('PASS search/save/reopen\n'+summary,encoding='utf8')
+    except Exception:
+        log.write_text(traceback.format_exc()+'\n'+str(window.evaluate_js("document.body.innerText")),encoding='utf8')
+    finally: window.destroy()
+def main():
+    import tempfile
+    testing='--self-test' in sys.argv
+    webview.settings['ALLOW_FILE_URLS']=False
+    webview.settings['ALLOW_DOWNLOADS']=False
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('OtoSearch.Music.1')
+    profile=Path(tempfile.mkdtemp(prefix='oto-test-')) if testing else HOME
+    app=App(profile,Path.cwd()/'test-downloads' if testing else None)
+    win=webview.create_window('OtoSearch 1.7',html=(ROOT/'index.html').read_text('utf8'),js_api=app,width=1120,height=775,
+         min_size=(780,580),background_color='#101114',text_select=True,zoomable=True,hidden=testing)
+    win.events.closing+=app.cancel_download
+    win.events.closing+=app.cancel_search
+    webview.start(smoke if testing else None,win if testing else None,gui='edgechromium',icon=str(ROOT/'oto.ico'),storage_path=str(profile/'webview'))
+if __name__=='__main__':main()
+

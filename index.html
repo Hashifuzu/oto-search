@@ -1,0 +1,361 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data: https://*.mzstatic.com; media-src https://*.itunes.apple.com https://*.mzstatic.com; connect-src https://*.itunes.apple.com https://*.mzstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>OtoSearch</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#101114;--card:#191b20;--muted:#a3a5ae;--green:#c2fa72;--line:#303139;--white:#f6f6fa}
+body{margin:0;background:var(--bg);color:var(--white);font:14px "Segoe UI Variable","Segoe UI",sans-serif;overflow-y:auto}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-thumb{background:#36373e;border-radius:9px}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;text-decoration:none;font-weight:560;transition:all .18s}
+button:hover,a:hover{color:var(--green)}button:active,a:active{transform:scale(.97)}:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+button:disabled{opacity:.5;cursor:progress}svg.ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex-shrink:0}
+.wrap{width:91%;max-width:1170px;margin:auto}
+header{height:74px;border-bottom:1px solid #28292e}
+header .wrap,.row,.actions,.title,.logo,nav,form,.chips,.space,.head{display:flex;align-items:center}
+header .wrap{height:100%;justify-content:space-between}
+.logo{font-weight:750;letter-spacing:-1px;font-size:23px;gap:11px;padding:0}.mark{background:var(--green);color:#111418;display:grid;place-items:center;height:34px;width:34px;border-radius:10px}.mark .ic{stroke-width:2.4;width:24px;height:24px}
+nav{gap:6px}nav button,.tools{font-weight:500;color:#b8b9c3;height:38px;border-radius:10px;padding:0 16px}
+nav .selected{background:#27292f;color:white}nav .selected .ic{color:var(--green)}
+.tools{border:1px solid #393a40;color:#e8e9ec}
+main{padding:29px 0 35px}#stage{isolation:isolate;position:relative;overflow:hidden;border:1px solid #34343e;border-radius:24px;background:radial-gradient(ellipse at 92% 90%,#47416455 0,transparent 60%),linear-gradient(108deg,#191b20 31%,#21212c 65%,#353144)}
+.intro{padding:40px 4.5% 38px;position:relative;z-index:2;pointer-events:none}
+.intro>*{pointer-events:auto;max-width:61%}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,4.6vw,64px);line-height:1.04;font-weight:700;letter-spacing:-.053em}
+.intro p{color:#bcbdc9;font-size:16px;line-height:1.5;margin:15px 0 24px}
+.green{color:var(--green)}
+form{background:#0f1014;border:1px solid #404149;border-radius:14px;padding:6px;gap:8px;box-shadow:0 5px 20px #0002}
+form:focus-within{border-color:#b9eb75;box-shadow:0 0 0 3px #c2fa7211}
+form>.ic{color:#9fa0ad;margin-left:10px;width:20px;height:20px}
+input{background:none;outline:none!important;border:0;min-width:0;flex:1;font-size:15px;padding:0 3px;height:40px}
+input::placeholder{color:#93949e}
+.primary,.soft,.plain{border-radius:9px;padding:0 16px;height:40px;font-size:14px}
+.primary{background:var(--green);color:#161b11;font-weight:680}.primary:hover{background:#d6ff9c;color:#131710}
+.soft{border:1px solid #3c3d45;background:#24252c}.soft:hover,.tools:hover{background:#303139;border-color:#51525e}
+.plain{padding:0 9px;color:#b9bac4}
+form .primary{height:45px;font-size:15px;padding:0 19px}
+.row{padding:12px 14px;gap:16px;width:100%;text-align:left;justify-content:flex-start;min-height:73px;border-radius:13px}
+.row:hover{background:#22242a;color:white}.row+.row{border-top:1px solid #292a31;border-radius:0}
+.row>.ic:last-child{color:#a9abb3;margin-right:4px}.row:hover>.ic:last-child{color:var(--green)}
+.list{background:#18191e;border:1px solid #2a2c33;border-radius:17px;padding:0 5px}
+.title,.space,.head{justify-content:space-between;gap:12px}
+.title{margin:27px 0 14px}.title h2,h2{font-size:21px;letter-spacing:-.6px;font-weight:640}
+.title button{color:#b9bbc6;font-size:13px}.title button:hover{color:var(--green)}
+.art{position:absolute;right:1.7%;width:37%;max-width:390px;height:100%;top:0;display:grid;align-items:center;justify-items:center;pointer-events:none}
+.record{position:absolute;width:72%;aspect-ratio:1;right:0;border-radius:50%;background:repeating-radial-gradient(transparent 0 2px,#0006 2.5px,#ffffff14 3.3px),conic-gradient(from 0deg,#16151e,#585760 10%,#12121a 19%,#07070e 29%,#413d52 41%,#0b0a10 51%,#454050 61%,#18161e 68%,#08080d 78%,#494553 91%,#15151d);border:4px solid #121117;box-shadow:inset 0 0 0 1px #585362,0 25px 32px #0706119c;animation:spin 50s linear infinite}
+.record:before,.record:after,.mini:after,.smallart:after{content:"";position:absolute;border-radius:50%}
+.record:before{inset:32%;border:7px solid #0a0911;box-shadow:0 0 0 1px #41404e;background:radial-gradient(circle,#1a1922 0 5%,#d5c4fe 6% 26%,#14141c 27% 28%,#b39bf3 29% 64%,#cec2f1 65%)}
+.record:after{inset:48%;background:#17151e}
+.sleeve{width:66%;aspect-ratio:1;position:absolute;left:0;transform:rotate(-9deg);box-shadow:0 24px 38px #0009,2px 1px 3px #0009;overflow:hidden;border-radius:3px;outline:1px solid #efecff66;outline-offset:-1px}
+.sleeve svg,.mini svg,.smallart svg{width:100%;height:100%;display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{transform:translateY(6px);opacity:.3}}
+#page{animation:fade .32s ease-out}.mini,.smallart{width:48px;height:48px;border-radius:8px;flex:none;overflow:hidden;position:relative;background:#262832;display:grid;place-items:center}
+.mini .ic{width:24px;height:24px}.mini img,.smallart img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0}.info strong,.info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info strong{font-size:15px;font-weight:600}.info span,.muted,small{font-size:13px;font-weight:400;color:var(--muted)}
+.info span{margin-top:4px}.tag{color:#babcc7;font-size:12px;background:#26272e;border:1px solid #343640;border-radius:7px;font-weight:500;padding:4px 9px}
+.head{margin-bottom:23px}.head form{flex:1;max-width:760px}.head form .primary{height:38px}
+.panel{background:linear-gradient(115deg,#20212a,#191a1f);border:1px solid #32343e;border-radius:20px;padding:25px}
+.match{display:flex;align-items:center;gap:26px}.smallart{width:clamp(155px,19vw,235px);height:auto;aspect-ratio:1;border-radius:13px;box-shadow:0 12px 20px #0003}
+.details{flex:1;min-width:0;overflow-wrap:anywhere}
+.details h2{font-size:clamp(24px,3.3vw,42px);letter-spacing:-1px;line-height:1.17;margin:7px 0 6px}.details h2 small{font-size:19px;margin-left:10px}
+.details p{line-height:1.5;color:#c1c2cc;margin:6px 0}.actions,.chips{gap:8px;flex-wrap:wrap;margin-top:16px}
+.chips{margin:13px 0 0;gap:6px 14px}.chips span{font-size:12px;color:#c3c8cf;display:flex;align-items:center;gap:5px}.chips .ic{color:var(--green);width:14px;height:14px}
+.meta{font-size:12px;font-weight:630;letter-spacing:1.3px;text-transform:uppercase;color:var(--green)}
+.links{display:flex;flex-wrap:wrap;gap:8px}.links a{font-size:13px;height:35px;padding:0 12px}
+.links .ic,.title .ic{width:15px;height:15px}
+.note{color:var(--muted);font-size:13px;margin-top:15px;line-height:1.6}
+.empty{padding:54px 20px;text-align:center}.empty>.ic{width:38px;height:38px;color:#bba9ff}.empty h2{margin:16px 0 6px}.empty p{margin:0 0 16px;line-height:1.6;color:#bcbec8}
+.spin{width:32px;height:32px;margin:10px auto 22px;border:3px solid #37383f;border-top-color:var(--green);border-radius:50%;animation:spin .85s linear infinite}
+dialog{border:1px solid #41424c;background:#1c1d24;color:white;padding:25px;border-radius:20px;width:min(500px,94vw);box-shadow:0 20px 80px #0009}
+dialog::backdrop{background:#05060ab8;backdrop-filter:blur(5px)}
+dialog h3{margin:16px 0 6px;font-size:17px}dialog p{font-size:14px;line-height:1.55;color:#bdbec7;margin:6px 0 13px}
+dialog input{display:block;width:100%;background:#121318;border:1px solid #41424c;border-radius:8px;margin:9px 0;padding:0 12px}
+hr{border:none;border-top:1px solid #36373e;margin:22px 0}
+#toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#e5e7ec;color:#111218;border-radius:14px;box-shadow:0 7px 25px #0006;font-weight:570;padding:12px 21px;z-index:50}
+audio{width:100%;height:38px;margin-top:13px}#player:empty{display:none}
+@media(max-width:930px){.wrap{width:93%}.intro{padding:32px 3.7%}.intro>*{max-width:64%}.intro p{font-size:14px}.art{width:34%}.tools,nav button{padding:0 11px}.match{gap:19px}.panel{padding:20px}.plain{padding:0 5px}form{gap:4px}form .primary{padding:0 13px}input{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.lossless{margin-top:19px;padding:15px 18px;background:linear-gradient(105deg,#263327,#1b251f);border:1px solid #404f38;border-radius:13px;display:flex;align-items:center;gap:15px}.lossless .disc{border-radius:50%;background:#364632;color:var(--green);display:grid;place-items:center;width:43px;height:43px;flex:none}.lossless .disc .ic{width:26px;height:26px}.lossless .body{flex:1;min-width:0;overflow-wrap:anywhere}.lossless strong{font-size:16px;color:var(--green)}.lossless p{font-size:13px;line-height:1.55;color:#ced9c8;margin-top:4px}.lossless a{flex-shrink:0}.fileinfo{font-size:13px;line-height:1.55;margin-top:17px;border-top:1px solid #383942;padding-top:13px;color:#c4c5ce}.fileinfo a{margin-left:7px;font-size:13px;height:32px}.tag.found{color:var(--green);background:#223023;border-color:#374731}.note{margin-top:12px}.smallart{max-width:205px}@media(max-width:850px){.lossless{padding:12px}.lossless .disc{display:none}}
+#transfer:not([hidden]){position:fixed;z-index:40;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;width:min(620px,92vw);padding:17px 19px;background:#22252b;border:1px solid #4d535b;border-radius:18px;box-shadow:0 12px 50px #000a}
+#transfer[data-state=done] strong{color:var(--green)}#transfer[data-state=error] strong{color:#ffa899}
+#transfer progress{margin-top:10px;display:block;width:100%;height:7px;accent-color:var(--green)}#transfer .info span{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.lossless .body .source{font-size:13px;line-height:1.5;color:#d8e5cc;margin-left:12px;padding:0}.lossless .body .source .ic{width:14px;height:14px}.lossless .body .source:hover{color:var(--green)}
+body:has(#transfer:not([hidden])) main{padding-bottom:140px}
+
+#message{width:min(580px,94vw)}
+.searchState{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:-9px 0 14px;min-height:30px}
+.searchState .spin{width:15px;height:15px;margin:0;border-width:2px}
+.searchState button{margin-left:auto;font-size:13px;height:28px}
+#otherSources{margin-top:22px;border:1px solid #303139;border-radius:14px;background:#191b20}
+#otherSources summary{cursor:pointer;color:#d9d9e3;font-weight:600;padding:16px}
+#otherSources summary:hover{color:var(--green)}
+#otherSources .links{padding:0 16px 14px}
+#otherSources .related{display:flex;justify-content:flex-start;border-top:1px solid #303139;padding:12px 16px;gap:12px}
+#otherSources .related .info span{font-size:12px}
+</style></head><body>
+<header><div class="wrap"><button class="logo" onclick="go('home')"><span class="mark" data-i="wave"></span>OtoSearch</button><nav>
+<button data-page="home" onclick="go('home')"><i data-i="search"></i>Cari</button>
+<button data-page="history" onclick="go('history')"><i data-i="time"></i>Riwayat</button>
+<button data-page="saved" onclick="go('saved')"><i data-i="bookmark"></i>Tersimpan</button>
+</nav><button class="tools" onclick="tools.showModal()"><i data-i="audio"></i>Alat audio</button></div></header>
+<main class="wrap" id="main"></main><div id="transfer" hidden role="status" aria-live="polite"></div><div id="toast" hidden></div>
+<dialog id="tools"><div class="space"><h2>Alat audio</h2><button class="plain" onclick="tools.close()" aria-label="Tutup"><i data-i="x"></i></button></div>
+<h3>Bandingkan dua rekaman</h3><p>Pilih dua file sambil menahan Ctrl. Chromaprint membandingkan cuplikan suara di PC ini, hingga 8 menit pertama setiap file.</p>
+<button class="soft" onclick="sound('compare')"><i data-i="wave"></i>Pilih dua file</button>
+<hr><h3>Identifikasi file dengan AcoustID</h3><p>Untuk mencari judul rekaman lokal, kirim sidik audio dan durasinya ke AcoustID. File tetap di PC. Kunci hanya dipakai selama sesi ini.</p>
+<input id="client" type="password" placeholder="AcoustID application key" autocomplete="off"><input id="userKey" type="password" placeholder="User API key (jika diwajibkan)" autocomplete="off">
+<div class="actions"><button class="primary" onclick="sound('identify')">Pilih file &amp; cari</button><a target="_blank" rel="noreferrer" class="plain" href="https://acoustid.org/webservice">Info kunci ↗</a></div>
+<div class="note">Kedua alat memerlukan FFmpeg dengan Chromaprint. Pencarian dari link YouTube memakai metadata dan bisa langsung digunakan tanpa kunci.</div></dialog>
+<dialog id="message"></dialog>
+<script>
+const $=id=>document.getElementById(id), tools=$('tools'), main=$('main');
+const icons={download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',wave:'M2 10v4M6 7v10M10 3v18M14 8v8M18 5v14M22 10v4',search:'M20.5 20.5l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',time:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',audio:'M3 5h6m4 0h8M3 12h11m4 0h3M3 19h3m4 0h11M13 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0m5 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-8 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0',paste:'M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6M9 16h4',link:'M9 15l6-6M10 7l2-2a5 5 0 1 1 7 7l-2 2M7 10l-2 2a5 5 0 1 0 7 7l2-2',arrow:'M5 12h14m-6-6 6 6-6 6',back:'M19 12H5m6-6-6 6 6 6',up:'M5 19 19 5H7m12 0v12',check:'M4 12l5 5L20 6',x:'M6 6l12 12M6 18 18 6',play:'M6 4v16l14-8Z',music:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'};
+function ic(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" class="ic"><path d="'+icons[k]+'"/></svg>'}
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'–';
+let serial=0;
+function art(n=0){
+const id='a'+(++serial),[top,mid,base,sun]=[['#5049bd','#b6a3fb','#ffbaa2','#fff4d6'],['#863629','#ed815d','#facd7e','#fff7ae'],['#084764','#4abba5','#c5f794','#fff8cf']][n%3];
+let rand=3+n*40;const next=()=>((rand=rand*16807%2147483647)/2147483647);
+let hills='',stars='',water='';
+for(let i=0;i<130;i++){let x=next()*500,y=next()*260;stars+='<circle cx="'+x+'" cy="'+y+'" r="'+(next()*1.4)+'" fill="white" opacity="'+next()+'"/>'}
+for(let i=0;i<6;i++){
+let path='M0 500 ',r=0;
+for(let x=0;x<=500;x+=3){r=.9*r+(next()-.5)*8;let y=208+i*34+Math.sin(x*.017+i*2+n)*21+Math.cos(x*.036+i*2)*11+Math.sin(x*.008+i*3)*37+r;
+path+=' L'+x+' '+y.toFixed(1)}
+hills+='<path d="'+path+' L500 500Z" fill="'+['#846caa','#65508b','#463979','#34285e','#211943','#100e2c'][i]+'"/>'}
+return `<svg aria-hidden="true" viewBox="0 0 500 500"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".32" stop-color="${mid}"/><stop offset=".58" stop-color="${base}"/></linearGradient><filter id="g${id}"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<rect width="500" height="500" fill="url(#${id})"/>${stars}<circle cx="280" cy="204" r="107" fill="${sun}"/><circle cx="280" cy="204" r="131" stroke="#fff" opacity=".66" fill="none"/>
+<g stroke="white" fill="none"><ellipse cx="270" cy="195" rx="256" ry="42" transform="rotate(-28 270 195)" opacity=".72"/><path d="M103 46v36M85 64h36M390 75v22m-11-11h22" stroke-width="2"/></g>
+${hills}<rect width="500" height="500" filter="url(#g${id})" opacity=".24" style="mix-blend-mode:overlay"/>
+<g fill="#f6f1ff" font-family="Segoe UI" font-weight="600"><text x="28" y="453" font-size="57" letter-spacing="-3">OtoSearch</text><text x="34" y="479" font-size="12" letter-spacing="4">SOUND COLLECTION</text><text x="431" y="426" font-size="34">音</text><text x="431" y="464" font-size="34">探</text></g>
+<g stroke="#f9f4ff" stroke-width="4" stroke-linecap="round"><path d="M33 34v9m8-16v23m8-30v37m8-26v15m8-21v27m8-18v9"/></g></svg>`}
+let api,items=[],page='home',cur,sel=0,job=0,timer;
+const newSources=[
+ ['https://youtu.be/PHhHFN3SlcA','櫻ノ詩 · Sakura no Uta','KHInsider · Hana','Unduh FLAC'],
+ ['https://youtu.be/B2iReisKmTk','願い星 · Negai Boshi','KHInsider · Luna','Unduh FLAC'],
+ ['しゃけごん - 構えよ','構えよ','Musicubicle · BGM Jepang','Unduh FLAC'],
+ ['Digital Showdown','Digital Showdown','OpenGameArt · Chiptune','Unduh FLAC'],
+ ['Tanner Helland - A Memory Away','A Memory Away','Tanner Helland · Musik game','Unduh FLAC'],
+ ['https://youtu.be/shs0rAiwsGQ','千本桜 · Senbonzakura','VocaDB · Vocaloid','Info lagu'],
+ ['https://youtu.be/FtutLA63Cp8','Bad Apple!!','TouhouDB · Touhou','Info lagu']
+];
+function showSources(){
+ modal('Contoh lagu','Pilih contoh untuk mencari lagu. Ketersediaan unduhan mengikuti sumbernya.','<div class="list">'+newSources.map((s,i)=>row(s[1],s[2],s[3],'example('+i+')',art(i),'arrow')).join('')+'</div>')
+}
+function example(i){$('message').close();find(newSources[i][0])}
+function directPanel(results){
+ const hits=results.map((r,i)=>[r,i]).filter(([r,i])=>i!==sel&&ready(r));
+ if(!hits.length)return '';
+ return '<div class="title"><h2>Siap diunduh</h2></div><div class="list">'+hits.map(([r,i])=>row(r.title+' · '+fmt(r.seconds),r.artist+' · '+(r.flac.source==='Web'?provider(r):r.flac.source),'FLAC','choose('+i+')',image(r,i),'arrow')).join('')+'</div>'
+}
+const samples=[
+['https://youtu.be/PHhHFN3SlcA','櫻ノ詩 · Sakura no Uta','Hana  ·  Sakura no Uta Vocal CD','YouTube'],
+['https://youtu.be/B2iReisKmTk','願い星 · Negai Boshi','Luna  ·  Einstein Yori Ai wo Komete','YouTube'],
+['https://youtu.be/NPdgPZ0u3zQ','Monkeys Spinning Monkeys','Kevin MacLeod','YouTube']];
+function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3600)}
+function draw(s){main.innerHTML='<div id="page">'+s+'</div>';window.scrollTo(0,0);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page))}
+function form(q=''){return `<form onsubmit="event.preventDefault();find($('query').value)">${ic('link')}<input id="query" maxlength="600" value="${esc(q)}" placeholder="Link YouTube / KHInsider atau judul" autocomplete="off" aria-label="Link YouTube, KHInsider, atau judul lagu"><button class="plain" type="button" title="Tempel dari clipboard" aria-label="Tempel" onclick="paste()">${ic('paste')}</button><button class="primary" id="submit">${ic('search')} Cari</button></form>`}
+async function paste(){let s=await api.paste();if(s){acceptPaste(s)}else toast('Salin link atau judul lagu dulu.')}
+const safe=u=>/^https:\/\//.test(u||'')?esc(u):'';
+function image(a,n=0){return a?.cover&&safe(a.cover)?`<img alt="" src="${safe(a.cover)}" onerror="this.parentNode.innerHTML=art()">`:art(n)}
+function row(t,artist,badge,fn,pic,end='arrow'){return `<button class="row" onclick="${fn}"><div class="mini">${pic}</div><div class="info"><strong>${esc(t)}</strong><span>${esc(artist)}</span></div><div class="tag">${esc(badge)}</div>${ic(end)}</button>`}
+function historyRow(d){
+const a=d.results[d.selection||0]||d.m;return row(a.title+(a.alias?' · '+a.alias:''),[a.artist,a.game_en||a.album||d.m.source].filter(Boolean).join('  ·  '),d.saved?'Tersimpan':new Date(d.ts*1000).toLocaleDateString('id-ID',{day:'numeric',month:'short'}),'openItem('+items.indexOf(d)+')',image(a))}
+function home(){draw(`<div id="stage"><div class="art"><div class="record"></div><div class="sleeve">${art()}</div></div><div class="intro"><h1>Temukan versi<br><span class="green">lengkapnya.</span></h1><p>Tempel link YouTube atau ketik judul lagu untuk mencari FLAC.</p>${form()}</div></div>
+<div class="title"><h2>${items.length?'Pencarian terakhir':'Coba pencarian'}</h2>${items.length?'<button onclick="go(\'history\')">Lihat semua '+ic('arrow')+'</button>':''}<button onclick="showSources()">Contoh lagu</button></div><div class="list">${items.length?items.slice(0,3).map(historyRow).join(''):samples.map((a,i)=>row(a[1],a[2],a[3],'find(samples['+i+'][0])',art(i),'up')).join('')}</div>`)}
+function go(p){stopSearch();job++;page=p;cur=null;if(p==='home')return home();let saved=p==='saved', arr=items.filter(d=>!saved||d.saved);
+draw(`<div class="title"><h2>${saved?'Tersimpan':'Riwayat pencarian'}</h2>${!saved&&arr.some(d=>!d.saved)?'<button onclick="clearHistory()">'+ic('trash')+'Hapus riwayat</button>':''}</div>`+(arr.length?'<div class="list">'+arr.map(historyRow).join('')+'</div>':empty(saved?'Belum ada lagu tersimpan':'Belum ada riwayat',saved?'Tekan Simpan di hasil pencarian untuk menambahkannya di sini.':'Pencarian dari perangkat ini akan muncul di sini.')))}
+function empty(t,s){return `<div class="panel empty">${ic('music')}<h2>${esc(t)}</h2><p>${esc(s)}</p><button class="primary" onclick="go('home')">Kembali ke pencarian</button></div>`}
+function modal(t,s,extra=''){$('message').innerHTML=`<div class="space"><h2>${esc(t)}</h2><button class="plain" aria-label="Tutup" onclick="$('message').close()">${ic('x')}</button></div><p>${esc(s)}</p>${extra}`;$('message').showModal()}
+function clearHistory(){modal('Hapus riwayat?','Lagu yang disimpan tetap ada.',`<button class="soft" onclick="clearNow()">Hapus riwayat</button>`)}
+async function clearNow(){$('message').close();items=await api.library('clear','');go('history')}
+function openItem(i){stopSearch();job++;cur=items[i];if(cur.revision!==4&&!cur.saved)return find(cur.q);sel=cur.selection||0;result()}
+function head(q){return `<div class="head"><button class="plain" onclick="go('${page}')">${ic('back')}Kembali</button>${form(q)}</div>`}
+function waiting(q,t){draw(head(q)+`<div class="empty panel"><div class="spin"></div><h2>${t}</h2><p>Hasil akan muncul di sini.</p><button onclick="go('home')" class="soft">Kembali</button></div>`)}
+async function finish(d,n,q){if(job!==n)return;if(!d)return go('home');if(d.error)return draw(head(q)+empty('Belum bisa mencari',d.error));
+items=await api.library('','');if(job!==n)return;
+cur=d;sel=d.best||0;picked=false;pending=d.ticket||0;result();
+if(pending)completeSearch(n,pending)}
+async function find(q){q=q.trim();if(!q){toast('Masukkan link atau judul dulu.');return}
+if(khPattern.test(q))return openKH(q);
+stopSearch();const n=++job;page='home';waiting(q,'Mencari lagu dan FLAC…');
+try{await finish(await api.find(q),n,q)}catch(e){if(n===job)draw(head(q)+empty('Koneksi aplikasi terputus','Buka kembali aplikasi lalu coba lagi.'))}}
+function link(text,u,cls='soft',icon='up'){return safe(u)?`<a class="${cls}" href="${safe(u)}" rel="noreferrer" target="_blank">${esc(text)}${ic(icon)}</a>`:''}
+function links(dict){return '<div class="links">'+Object.entries(dict).map(([k,u])=>link(k,u)).join('')+'</div>'}
+async function save(){picked=true;let k=cur.q;items=await api.library('toggle',k,sel);if(cur?.q===k){result();toast(items.find(d=>d.q===k)?.saved?'Pencarian disimpan':'Dihapus dari Tersimpan')}}
+function choose(i){picked=true;sel=i;result()}
+function preview(){picked=true;let player=$('player');if(player.innerHTML){player.innerHTML='';return}let a=document.createElement('audio');a.controls=true;a.src=cur.results[sel].preview;a.onerror=()=>toast('Cuplikan tidak tersedia. Buka halaman iTunes.');player.appendChild(a);a.play().catch(()=>{})}
+
+const khPattern=/^https:\/\/downloads\.khinsider\.com\/(?:game-soundtracks\/|search(?:\?|\/))/i;
+async function openKH(url=null){
+ if(!url)picked=true;
+ if(transferring){toast('Selesaikan unduhan aktif atau batalkan dulu.');return}
+ if(!url&&!cur)return;
+ const q=url||cur.q, i=sel;
+ transferring=true;clearTimeout(pollTimer);
+ if($('getKH'))$('getKH').disabled=true;
+ try{
+   const d=await api.kh(url?'browse':'track',q,i);
+   if(d.error){transferView({state:'error',error:d.error});return}
+   transferView(d);pollTimer=setTimeout(poll,250);
+ }catch{transferView({state:'error',error:'Tidak bisa membuka KHInsider. Coba jalankan ulang OtoSearch.'})}
+}
+document.addEventListener('click',ev=>{
+ const a=ev.target.closest('a');
+ if(!a||!khPattern.test(a.href)||a.classList.contains('external')||ev.ctrlKey||ev.shiftKey)return;
+ ev.preventDefault();openKH(a.href)
+});
+
+const ytPattern=/^(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)/i;
+function acceptPaste(text){
+ text=text.trim();
+ if(!$('query')||!text)return;
+ $('query').value=text;
+ if(ytPattern.test(text)||khPattern.test(text))find(text);else $('query').focus();
+}
+document.addEventListener('paste',e=>{
+ if(e.target.id!=='query')return;
+ const t=e.clipboardData?.getData('text/plain')?.trim();
+ if(t&&(ytPattern.test(t)||khPattern.test(t))){e.preventDefault();acceptPaste(t)}
+});
+let pollTimer,transferring=false;
+function transferView(d){
+ const bar=$('transfer');bar.hidden=false;bar.dataset.state=d.state;
+ let label='',note='',actions='',prog='';
+ if(d.state==='busy'){
+  const pct=d.total?Math.round(d.count*100/d.total):0;
+  label=d.label+(d.total?' · '+pct+'%':'');note=d.title;
+  actions='<button class="soft" onclick="stopDownload(this)">Batal</button>';
+  prog='<progress max="100" value="'+pct+'"></progress>';
+ }else{
+  transferring=false;
+  if($('getFlac'))$('getFlac').disabled=false;
+  if($('getKH'))$('getKH').disabled=false;
+  if(d.state==='done'){
+   label='Unduhan selesai · '+d.bits+'-bit / '+(d.rate/1000).toLocaleString('id-ID')+' kHz';
+   note=d.name;
+   actions='<button class="primary" onclick="api.open_downloads()">Buka folder</button>';
+  }else{label=d.state==='cancelled'?'Unduhan dibatalkan':'Gagal mengunduh';note=d.error||'File sementara telah dibuang.'}
+  actions+='<button class="plain" onclick="document.getElementById(\'transfer\').hidden=true" aria-label="Tutup">'+ic('x')+'</button>';
+ }
+ bar.innerHTML='<div class="info"><strong>'+esc(label)+'</strong><span title="'+esc(d.path||note)+'">'+esc(note)+'</span>'+prog+'</div>'+actions;
+}
+async function poll(){
+ try{
+  const d=await api.download_status();
+  transferView(d);
+  if(d.state==='busy')pollTimer=setTimeout(poll,350);
+ }catch{transferView({state:'error',error:'Tidak bisa membaca status unduhan.'})}
+}
+async function getAudio(){
+ picked=true;
+ if(transferring)return;
+ const track=cur.results[sel];
+ if(!track?.flac?.ready)return;
+ transferring=true;clearTimeout(pollTimer);
+ $('getFlac').disabled=true;
+ try{
+  const d=await api.download(cur.q,sel,track.flac.token||track.flac.sha1);
+  if(d.error){transferView({state:'error',error:d.error});return}
+  transferView(d);pollTimer=setTimeout(poll,250);
+ }catch{transferView({state:'error',error:'Coba cari lagu ini lagi.'})}
+}
+async function stopDownload(btn){btn.disabled=true;btn.textContent='Membatalkan…';await api.cancel_download()}
+
+let pending=0,picked=false;
+function directKH(a){
+ return a.flac?.source==='KHInsider'&&(a.ai_verified||(a.title==='願い星'&&String(a.track)==='2')||(a.title==='櫻ノ詩'&&String(a.track)==='1'));
+}
+function ready(r){return r.flac?.ready||directKH(r)}
+function provider(r){return (r.provider||'').replace(/ · AI lokal$/,'')}
+function stopSearch(){
+ const ticket=pending;pending=0;
+ if(ticket)api.cancel_search(ticket).catch(()=>{});
+}
+function cancelRemaining(){stopSearch();result(true)}
+async function completeSearch(n,ticket){
+ try{
+  const d=await api.complete_search(ticket);
+  if(job!==n||pending!==ticket)return;
+  if(!d||d.error){toast(d?.error||'Sebagian sumber tidak dapat diperiksa.');return}
+  const fresh=await api.library('','');
+  if(job!==n||pending!==ticket)return;
+  items=fresh;cur=d;
+  if(!picked)sel=d.best||0;
+ }catch{if(job===n&&pending===ticket)toast('Sebagian sumber tidak dapat diperiksa.')}
+ finally{
+  if(job===n&&pending===ticket){pending=0;result(true)}
+ }
+}
+function otherSources(a){
+ const seen=new Set(cur.results.flatMap(t=>[t.url,t.flac?.url,t.archive]));
+ const more=[...(cur.ai?.web?.pages||[]),...(cur.ai?.leads||[])].map(item=>{
+  if(!safe(item.url)||seen.has(item.url))return '';
+  seen.add(item.url);
+  return '<a class="related" href="'+safe(item.url)+'" target="_blank" rel="noreferrer"><div class="info"><strong>'+esc(item.name)+'</strong><span>'+esc(item.source)+'</span></div>'+ic('up')+'</a>';
+ }).join('');
+ return '<details id="otherSources"><summary>Sumber lain</summary>'+links(a?.links||cur.links)+more+'</details>';
+}
+function sourcePanel(a){
+ const f=a.flac;
+ if(!f){
+  const stores=Object.entries(a.shops||{}).map(([label,url])=>link(label,url)).join('');
+  return '<div class="fileinfo">'+(stores?'Cek format di toko rilis ini '+stores:(pending?'Mencari FLAC yang cocok…':'Belum ada FLAC yang cocok. Coba buka Sumber lain.'))+'</div>';
+ }
+ const size=f.size?' · '+esc(f.size.replace('.',','))+' MB':'';
+ if(f.source==='KHInsider'){
+  const direct=directKH(a);
+  const hint=direct?(a.track?'Trek '+esc(a.track):'FLAC')+(f.bits?' · '+f.bits+'-bit / '+(f.rate/1000).toLocaleString('id-ID')+' kHz':'')+' · Simpan ke Downloads\\OtoSearch':'Pilih trek '+esc(a.track)+' lalu tekan Unduh FLAC.';
+  return `<div class="lossless"><span class="disc">${ic('wave')}</span><div class="body"><strong>FLAC${size}</strong> &nbsp; KHInsider ${link('Browser',f.url,'source external')}<p>${hint}</p></div><button id="getKH" class="primary" onclick="openKH()" ${transferring?'disabled':''}>${ic(direct?'download':'music')}${direct?'Unduh FLAC':'Pilih trek'}</button></div>`
+ }
+ if(f.ready)return `<div class="lossless"><span class="disc">${ic('wave')}</span><div class="body"><strong>FLAC${size}</strong>${link('Sumber',f.url,'source')}${f.license?link('Lisensi',f.license,'source'):''}<p>${esc(f.source==='Web'?a.provider.split(' ·')[0]:f.source)}${f.bits?' · '+f.bits+'-bit / '+(f.rate/1000).toLocaleString('id-ID')+' kHz':''} · Downloads\\OtoSearch</p></div><button id="getFlac" class="primary" onclick="getAudio()" ${transferring?'disabled':''}>${ic('download')}Unduh FLAC</button></div>`
+ const guide=f.file?esc(f.file):f.direct?'Pilih Download FLAC di halaman lagu.':'Pilih trek '+esc(a.track)+' di album, lalu Download FLAC.';
+ return `<div class="lossless"><span class="disc">${ic('wave')}</span><div class="body"><strong>FLAC${size}</strong> &nbsp; ${esc(f.source)}<p>${guide}</p></div>${link(f.direct?'Buka halaman FLAC':f.file?'Lihat file':'Buka album',f.url,'primary')}</div>`
+}
+function result(refresh=false){
+const {q,m,results,errors}=cur, a=results[sel], saved=items.find(d=>d.q===q)?.saved;
+let html=pending?'<div class="searchState" role="status"><div class="spin"></div>Memeriksa sumber lain…<button class="plain" onclick="cancelRemaining()">Batal</button></div>':'';
+if(cur.revision!==4&&cur.saved)html+='<button class="soft" onclick="find(cur.q)">Cari ulang FLAC online</button>';
+if(cur.cached)html+='<p class="note">Koneksi terputus. Menampilkan hasil dari riwayat.</p>';
+if(m.video)html+=`<div class="space" style="margin:0 0 15px"><div class="info"><span>Video sumber · ${esc(m.channel)} ${m.duration?' · '+fmt(m.duration):''}</span><strong>${esc(m.source)}</strong></div>${link('YouTube','https://www.youtube.com/watch?v='+m.video,'plain')}</div>`;
+if(m.acoustid)html+='<p>Hasil AcoustID · '+m.acoustid+'/100</p>';
+if(a){
+html+=`<div class="panel"><div class="match"><div class="smallart">${image(a)}</div><div class="details">
+<div class="space"><span class="meta">${esc(a.version==='FLAC dari web'?'FLAC':a.version)} · ${fmt(a.seconds)}</span><button class="plain ${saved?'green':''}" onclick="save()">${ic(saved?'check':'bookmark')}${saved?'Tersimpan':'Simpan'}</button></div>
+<h2>${esc(a.title)}${a.alias?'<small>'+esc(a.alias)+'</small>':''}</h2>
+<strong>${esc(a.artist)}</strong> <span class="muted">${a.year||a.track?' · ':''}${esc([a.year,a.track?'Trek '+a.track:''].filter(Boolean).join(' · '))}</span>
+<p>${esc(a.album)}</p>
+<div class="chips">${a.why.map(s=>'<span>'+ic('check')+esc(s)+'</span>').join('')}</div>
+<div class="actions">${a.stream?link('Dengar di YouTube',a.stream,'soft','play'):a.preview?'<button class="soft" onclick="preview()">'+ic('play')+'Cuplikan</button>':!a.flac?link('Cari di YouTube',a.links.YouTube,'soft'):''}
+${a.archive&&!a.flac?link('Album',a.archive):''}${a.url===a.flac?.url?'':link(a.flac?.direct?'Lihat album':a.provider.split(' ·')[0].split(' +')[0],a.url)}${a.bili?link('Bilibili',a.bili):''}</div><div id="player"></div>
+</div></div>${sourcePanel(a)}<div class="note">Skor metadata ${a.score}/100 · ${esc(provider(a))}. Format mengikuti katalog. Kualitas master belum diuji.${m.composer?' Komposer di video — '+esc(m.composer)+'.':''}</div></div>`;
+}else if(pending)html+='<div class="panel"><h2>'+esc(m.title)+'</h2><p class="note">Mencari rekaman yang cocok…</p></div>';
+else html+=`<div class="panel"><h2>Belum ada kecocokan yang cukup kuat</h2><p class="note">Judul yang terbaca — ${esc([m.artist,m.title].filter(Boolean).join(' - '))}</p><button class="soft" style="margin-top:14px" onclick="$('query').value=[cur.m.artist,cur.m.title].filter(Boolean).join(' - ');$('query').focus()">Koreksi judul</button></div>`;
+html+=directPanel(results);
+if(cur.references?.length)html+='<div class="note">Video terdaftar di '+cur.references.map(r=>link(r.label+' · '+r.title,r.url,'plain')).join(' ')+'</div>';
+if(results.some((b,i)=>i!==sel&&!ready(b)))html+='<div class="title"><h2>Kandidat lain</h2></div><div class="list">'+results.map((b,i)=>i===sel||ready(b)?'':row(b.title+' · '+fmt(b.seconds),[b.artist,provider(b),b.album].filter(Boolean).join(' · '),(b.flac?.ready?'Siap unduh · ':b.flac?'FLAC · ':'')+b.version,'choose('+i+')',image(b,i+1))).join('')+'</div>';
+html+=otherSources(a);
+if(errors.length||cur.ai?.errors?.length)html+='<p class="note">Sebagian sumber tidak merespons.</p>';
+if(refresh&&$('matches')){
+ const expanded=$('otherSources')?.open;
+ const player=$('player');
+ const playing=player?.firstChild;
+ const y=window.scrollY;
+ $('matches').innerHTML=html;
+ if(expanded)$('otherSources').open=true;
+ if(playing&&$('player'))$('player').replaceWith(player);
+ window.scrollTo(0,y);
+}else draw(head(q)+'<div id="matches">'+html+'</div>');
+}
+async function sound(mode){
+if(mode==='identify'&&!$('client').value.trim()){return $('client').focus()}
+stopSearch();tools.close();let n=++job;waiting('','Memeriksa sidik audio…');
+try{let d=await api.audio(mode,$('client').value,$('userKey').value);
+if(job!==n)return;
+if(d?.score!==undefined){go('home');return modal('Kesamaan bit terbaik '+d.score+'%',d.names.join(' dan ')+'. Nilai ini membandingkan bagian paling mirip dari dua rekaman. Nilai tinggi bisa berarti ada bagian yang sama, tetapi tidak membuktikan seluruh lagu identik.')}
+await finish(d,n,'')}catch(e){go('home');toast('Alat audio tidak merespons.')}}
+window.addEventListener('pywebviewready',async()=>{api=window.pywebview.api;items=await api.library('','');go('home')});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();if(!$('query'))go('home');$('query').select()}});
+</script></body></html>

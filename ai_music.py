@@ -1,0 +1,317 @@
+"""On-device multilingual retrieval. Only supported catalogues provide URLs."""
+import re, hashlib
+from functools import lru_cache
+from urllib.parse import quote,urlencode
+import concurrent.futures as futures
+import khinsider as kh, downloads, engine, sources
+from engine import key,ROOT
+from downloads import Invalid,Cancelled
+
+MODEL_FILES={'model_quantized.onnx':'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193',
+             'tokenizer.json':'0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39'}
+
+@lru_cache(maxsize=1)
+def model():
+    from tokenizers import Tokenizer
+    import onnxruntime as ort
+    folder=ROOT/'model'
+    for filename,expected in MODEL_FILES.items():
+        with (folder/filename).open('rb') as fp:
+            if hashlib.file_digest(fp,'sha256').hexdigest()!=expected:
+                raise Invalid('Model AI rusak. Gunakan kembali paket OtoSearch lengkap.')
+    tokenizer=Tokenizer.from_file(str(folder/'tokenizer.json'))
+    tokenizer.enable_truncation(max_length=96)
+    tokenizer.enable_padding(pad_id=1,pad_token='<pad>')
+    opt=ort.SessionOptions()
+    opt.intra_op_num_threads=3
+    opt.inter_op_num_threads=1
+    session=ort.InferenceSession(str(folder/'model_quantized.onnx'),opt,providers=['CPUExecutionProvider'])
+    return tokenizer,session
+
+def check(stop):
+    if stop.is_set():raise Cancelled
+
+def similarities(query,texts,stop):
+    import numpy as np
+    tok,session=model()
+    inputs=['query: '+query]+['passage: '+s for s in texts]
+    vectors=[]
+    for i in range(0,len(inputs),16):
+        check(stop)
+        batch=tok.encode_batch(inputs[i:i+16])
+        ids=np.asarray([s.ids for s in batch],np.int64)
+        mask=np.asarray([s.attention_mask for s in batch],np.int64)
+        out=session.run(None,dict(input_ids=ids,attention_mask=mask,token_type_ids=np.zeros_like(ids)))[0]
+        pooled=(out*mask[:,:,None]).sum(1)/mask.sum(1,keepdims=True)
+        vectors.extend(pooled/np.maximum(np.linalg.norm(pooled,axis=1,keepdims=True),1e-9))
+    return np.asarray(vectors[1:])@vectors[0]
+
+def unique(seq):
+    return list(dict.fromkeys(x.strip() for x in seq if x and key(x)))
+
+def context(d):
+    m=d['m']
+    songs=unique([m['title'],m.get('alias')])
+    games=unique([m.get('game_en'),m.get('game')])
+    albums=unique([m.get('album_hint')])
+    for r in d['results'][:6]:
+        if r.get('video_match') or key(r['title']) in map(key,songs):
+            if m['artist'] and engine.match(m['artist'],r['artist'])<.75 and not r.get('video_match'):continue
+            songs=unique(songs+[r['title'],r.get('alias')])
+            albums=unique(albums+[r.get('album')])
+            games=unique(games+[r.get('game_en')])
+    return songs,games,albums[:4]
+
+def archive_candidates(songs,games,albums,m):
+    terms=unique([sources.clean(x) for x in songs[:2]+games[:1]+albums[:2]])
+    expressions=[f'(title:"{term}" OR description:"{term}")' for term in terms if len(term)>2]
+    if not expressions:return []
+    q='mediatype:audio AND format:"Flac" AND ('+' OR '.join(expressions)+')'
+    artist=sources.clean(m['artist'])
+    if artist:q+=f' AND (creator:"{artist}" OR description:"{artist}" OR title:"{artist}")'
+    args=urlencode({'q':q,'fl[]':'identifier,title,creator','output':'json','rows':32})
+    docs=engine.fetch('https://archive.org/advancedsearch.php?'+args,timeout=7)['response']['docs']
+    return [dict(name=str(x['title'])[:160],url='https://archive.org/details/'+x['identifier'],
+                 extra=str(x.get('creator',''))[:100],source='Internet Archive')
+            for x in docs if x.get('title') and re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{1,139}',x.get('identifier',''))]
+
+def mentions(name,hint):
+    if len(key(hint))<2:return False
+    if hint.isascii() and len(key(hint))<=4:
+        return bool(re.search(r'(?<![a-z0-9])'+re.escape(hint)+r'(?![a-z0-9])',name,re.I))
+    return key(hint) in key(name)
+
+def order(candidates,m,songs,games,albums,stop):
+    if not candidates:return []
+    hints=unique(games+albums)
+    query=' · '.join(unique(games+albums[:2]+songs[:2]+[m.get('artist'),m.get('source'),'original soundtrack full vocal']))
+    def prior(a):
+        name=key(a['name'])
+        score=max([engine.match(h,a['name']) for h in hints] or [0])*.065
+        if any(mentions(a['name'],h) for h in hints):score+=.06
+        if any(name==key(h)+'originalsoundtrack' for h in hints):score+=.085
+        if any(key(s) in name for s in songs):score+=.045
+        if re.search(r'(?i)\b(vocal|single|original sound\s*track)\b',a['name']):score+=.027
+        if re.search(r'(?i)\b(remix|arrange\w*|piano|live|gamerip|karaoke)\b',a['name']+' '+a['extra']):score-=.09
+        return score
+    pool=sorted(candidates,key=prior,reverse=True)[:80]
+    scores=similarities(query,[a['name']+' '+a['extra'] for a in pool],stop)
+    return [a for _,a in sorted(zip(scores,pool),key=lambda pair:float(pair[0])+prior(pair[1]),reverse=True)]
+
+def candidates_for_track(data,album,songs):
+    choices={}
+    for title,page,row in data['rows']:
+        if not kh.valid_track(album,page):continue
+        if key(engine.strip_labels(title)) not in map(key,songs) and key(title) not in map(key,songs):continue
+        if engine.variant(title) and key(title) not in map(key,songs):continue
+        # Inspect the audio filename too. Display names can omit version suffixes.
+        filename=kh.page_name(page)
+        if engine.variant(filename) and not engine.variant(title):continue
+        t=re.search(r'\b(\d{1,2}:\d{2})\b',row)
+        num=re.match(r'^\s*((?:\d+[-.])?\d{1,3})[. _-]+',filename)
+        choices[page]=dict(title=title,track=num[1].lstrip('0') if num else '',seconds=sources.seconds(t[1]) if t else 0,
+                           archive=album,ai_verified=True,flac=dict(source='KHInsider',url=page,direct=True))
+    return list(choices.values())
+
+def duration_ok(seconds,m):
+    length=m.get('duration') or 0
+    if length>=180:return abs(seconds-length)<=max(12,length*.06)
+    return seconds>=max(20,length-5)
+
+def translated(data,url,songs,m,stop):
+    # Never accept a semantic match alone. Require unique timing in the album
+    # and a clear lead over other tracks in a different script.
+    if m.get('duration',0)<180:return []
+    rows=[r for r in data['rows'] if kh.valid_track(url,r[1])][:150]
+    if len(rows)<2:return []
+    for song in songs[:2]:
+        scores=similarities(song,[r[0] for r in rows],stop)
+        best=sorted(range(len(rows)),key=lambda i:-scores[i])
+        i=best[0]
+        if scores[i]<.82 or scores[i]-scores[best[1]]<.01:continue
+        title=rows[i][0]
+        if title.isascii()==song.isascii() or engine.variant(title):continue
+        all_tracks=candidates_for_track(dict(rows=rows),url,[r[0] for r in rows])
+        close=[t for t in all_tracks if not engine.variant(t['title']) and abs(t['seconds']-m['duration'])<=3]
+        if len(close)==1 and close[0]['title']==title:
+            close[0]['alias']=song
+            return close
+    return []
+
+def inspect_album(a,read,songs,games,albums,m,stop):
+    url=a['url']
+    data=read(url)
+    if not data['flac']:return
+    tracks=[t for t in candidates_for_track(data,url,songs) if not t['seconds'] or duration_ok(t['seconds'],m)]
+    contextual=any(mentions(a['name'],x) or mentions(url.split('/')[-1],x) for x in games+albums if len(key(x))>=3)
+    if not tracks and contextual:tracks=translated(data,url,songs,m,stop)
+    if len(tracks)!=1:return
+    t=tracks[0]
+    close=bool(t['seconds'] and m.get('duration') and abs(t['seconds']-m['duration'])<=5)
+    if not (contextual or close):return
+    f=t['flac']
+    link,page=read(f['url'],t)
+    if page!=f['url'] or not kh.correct_track(t,link):return
+    check(stop)
+    info=downloads.probe('KHInsider',link)
+    if not info or not duration_ok(info['seconds'],m):return
+    if t['seconds'] and abs(t['seconds']-info['seconds'])>3:return
+    f.update(info,size=f"{info['bytes']/1048576:.2f}")
+    why=['Kemungkinan terjemahan · cek judul' if t.get('alias') else 'Judul cocok','Header FLAC terbaca']
+    if contextual:why.append('Album atau game cocok')
+    if close:why.append('Durasi cocok (±5 dtk)')
+    t.update(seconds=info['seconds'],provider='KHInsider · AI lokal',url=url,album=a['name'],
+             artist='Artis belum dikonfirmasi',version='Versi album',why=why,score=60+20*int(contextual)+12*int(close)-18*bool(t.get('alias')))
+    t['links']=engine.links(m,dict(t,artist=m['artist']))
+    return t
+
+def catalogue(d,profile,stop,report):
+    m=d['m']
+    songs,games,albums=context(d)
+    if not songs:raise Invalid('Coba ketik judul lagu dulu.')
+    def read(url,track=None):
+        check(stop)
+        return kh.select(url,profile,stop,lambda *_:None,track,inspect=True)
+    report('Mencari judul dan album di KHInsider dan Internet Archive…')
+    checks,errors,found,kh_albums=[],[],[],{}
+    with futures.ThreadPoolExecutor(1) as pool:
+        future=pool.submit(archive_candidates,songs,games,albums,m)
+        queries=[(songs[0],'song')]
+        if games or albums:queries.append(((games or albums)[0],'album'))
+        elif len(songs)>1:queries.append((songs[1],'song'))
+        for term,kind in queries:
+            try:
+                rows=read(kh.BASE+'/search?search='+quote(term[:96],safe='')+'&type='+kind)['rows']
+                for name,url,row in rows:
+                    if kh.valid_album(url):
+                        kh_albums[url]=dict(name=name,url=url,extra=' '.join(row.splitlines()[1:])[:100],source='KHInsider')
+            except (Invalid,OSError):
+                errors.append('KHInsider')
+                break
+        try:ia=future.result()
+        except Exception:ia=[];errors.append('Internet Archive')
+    check(stop)
+    report('AI lokal sedang membandingkan album dan kredit…')
+    ranked=order(list(kh_albums.values())+ia,m,songs,games,albums,stop)
+    for source,limit in [('KHInsider',4),('Internet Archive',3)]:
+        for a in [r for r in ranked if r['source']==source][:limit]:
+            check(stop)
+            checks.append(a)
+            report('Memeriksa '+a['name'][:62]+'…')
+            try:
+                if source=='KHInsider':
+                    t=inspect_album(a,read,songs,games,albums,m,stop)
+                    if t:found.append(t);break
+                else:
+                    rows=sources.archive_files(engine.fetch,key,m,a['url'].split('/')[-1])
+                    for t in engine.rank(m,rows):
+                        if not t['flac'].get('ready'):continue
+                        t['links']=engine.links(m,t)
+                        found.append(t)
+                    if found and found[-1]['provider']=='Internet Archive':break
+            except (Invalid,OSError,ValueError,KeyError,TypeError):
+                errors.append(source)
+    check(stop)
+    return ranked,checks,errors,found
+
+def web_lookup(m,songs,games,albums,profile,stop,report):
+    import web_search,web_files
+    report('Menelusuri web lewat Yahoo! JAPAN dan Bing…')
+    items,errors=web_search.search(profile,stop,m,songs,games,albums)
+    check(stop)
+    report('AI lokal sedang menyaring hasil web…')
+    ranked=order(items,m,songs,games,albums,stop)
+    # Keep a diverse set of pages and use the file format as a tie breaker.
+    def priority(a):
+        text=a['name']+' '+a['extra']+' '+a['url']
+        exact=any(mentions(a['name'],s) for s in songs)
+        hint=any(mentions(a['name'],s) for s in games+albums)
+        audio=bool(re.search(r'(?i)flac|lossless|ロスレス',text))
+        return 3*int(audio)+2*int(exact)+int(hint)
+    pages=[]
+    for a in sorted(ranked,key=priority,reverse=True):
+        if sum(x['source']==a['source'] for x in pages)>=2:continue
+        if len(pages)>=10:break
+        if not any(mentions(a['name']+' '+a['extra']+' '+a['url'],s) for s in songs+games+albums[:1]):continue
+        pages.append(a)
+    report('Memeriksa tautan FLAC di situs publik…')
+    def scan(item):
+        try:
+            t=web_files.inspect(item,stop,m,songs,games+albums)
+            return t,'FLAC terverifikasi' if t else 'Cek manual'
+        except Cancelled:raise
+        except Exception:return None,'Belum bisa diperiksa'
+    seen=set()
+    found=[]
+    with futures.ThreadPoolExecutor(4) as pool:
+        jobs=[pool.submit(scan,a) for a in pages[:6]]
+        for item,job in zip(pages,jobs):
+            check(stop)
+            t,item['status']=job.result()
+            if t and t['flac']['signature'] not in seen:
+                seen.add(t['flac']['signature'])
+                found.append(t)
+    for item in pages:
+        item.pop('extra',None)
+        item.setdefault('status','Tautan web')
+    return dict(count=len(ranked),checked=len(jobs),found=len(found),pages=pages),errors,found
+
+def research(d,profile,stop,report,mode='catalogue'):
+    check(stop)
+    m=d['m']
+    songs,games,albums=context(d)
+    if not songs:raise Invalid('Masukkan judul lagu dulu.')
+    ranked,checks,errors,found=[],[],[],[]
+    web=None
+    if mode in ('all','web'):
+        try:
+            web,errors,found=web_lookup(m,songs,games,albums,profile,stop,report)
+        except Cancelled:raise
+        except Exception:
+            errors.append('Pencarian web')
+            web=dict(count=0,checked=0,found=0,pages=[])
+    if mode!='web':
+        try:
+            ranked,checks,problems,tracks=catalogue(d,profile,stop,report)
+            errors.extend(problems)
+            found=tracks+found
+        except Cancelled:raise
+        except Exception:
+            if mode=='catalogue':raise
+            errors.append('Katalog album')
+    check(stop)
+    previous=d['results']
+    for t in reversed(found):
+        # Preserve curated metadata and alternate links when the same track was already listed.
+        old=next((x for x in previous if x['url']==t['url'] and str(x['track'])==str(t['track']) and key(x['title'])==key(t['title'])),None)
+        if old:
+            previous.remove(old)
+            if t.get('ai_verified'):
+                t.update({k:v for k,v in old.items() if k not in ('flac','ai_verified','provider','why')})
+                t['why']=unique(old['why']+t['why'])
+        previous.insert(0,t)
+    d['ai']=dict(count=len(ranked),checked=len(checks),found=len(found),errors=unique(errors),leads=checks[:5],web=web,mode=mode)
+    return d
+
+def merge_results(d,initial):
+    """Keep visible indices stable for save and download while later matches arrive."""
+    def identity(t):
+        return t.get('url',''),str(t.get('track','')),key(t['title'])
+    def direct(t):
+        f=t.get('flac',{})
+        return f.get('ready') or (f.get('source')=='KHInsider' and
+            (t.get('ai_verified') or (t.get('archive'),str(t.get('track')),t['title']) in kh.FEATURED))
+    rows=list(initial)
+    positions={identity(t):i for i,t in enumerate(rows)}
+    for t in d['results']:
+        k=identity(t)
+        if k not in positions:
+            positions[k]=len(rows)
+            rows.append(t)
+        elif direct(t) and not direct(rows[positions[k]]):
+            rows[positions[k]]=t
+    d['results']=rows
+    candidates=[i for i,t in enumerate(rows) if direct(t)]
+    best=0 if not candidates or direct(rows[0]) else max(candidates,key=lambda i:rows[i].get('score',0))
+    d['best']=best
+    if not d.get('saved'):d['selection']=best
