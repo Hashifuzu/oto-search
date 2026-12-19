@@ -1,6 +1,16 @@
-# OtoSearch 2.3.2 untuk Windows x64
+# OtoSearch
 
-Buka OtoSearch-2.3.2.exe. Riwayat dan simpanan versi sebelumnya tetap tersedia. Aplikasi menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak perlu Python, akun, atau kunci API. File .exe ini dibuat lokal dan belum ditandatangani secara digital.
+Cari lagu dan OST dalam format FLAC dari judul, nama artis, atau tautan YouTube.
+
+[![Unduh OtoSearch 2.3.2 untuk Windows x64, EXE 125 MB](docs/unduh-windows.svg)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.2/OtoSearch-2.3.2.exe)
+
+**[Unduh langsung (.exe)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.2/OtoSearch-2.3.2.exe)** · [Catatan rilis dan SHA-256](https://github.com/Hashifuzu/oto-search/releases/tag/v2.3.2)
+
+Buka `OtoSearch-2.3.2.exe` tanpa instalasi. Tempel tautan YouTube di **Judul lagu** atau ketik judul dan tekan **Cari**.
+
+![Beranda OtoSearch dengan kolom Judul lagu, Artis, dan Riwayat pencarian](docs/otosearch.png)
+
+OtoSearch menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak memerlukan Python, akun, atau kunci API. Riwayat dan simpanan versi sebelumnya tetap tersedia. File EXE belum ditandatangani secara digital.
 
 ## Tampilan dan pencarian versi 2.3.2
 
