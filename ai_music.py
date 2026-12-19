@@ -1,5 +1,5 @@
 """On-device multilingual retrieval. Only supported catalogues provide URLs."""
-import re, hashlib
+import re, hashlib, threading
 from functools import lru_cache
 from urllib.parse import quote,urlencode
 import concurrent.futures as futures
@@ -31,9 +31,15 @@ def model():
 def check(stop):
     if stop.is_set():raise Cancelled
 
+_model_lock=threading.Lock()
+
+def load_model():
+    # The lru_cache alone can initialize the large model twice on concurrent misses.
+    with _model_lock:return model()
+
 def similarities(query,texts,stop):
     import numpy as np
-    tok,session=model()
+    tok,session=load_model()
     inputs=['query: '+query]+['passage: '+s for s in texts]
     vectors=[]
     for i in range(0,len(inputs),16):
@@ -165,59 +171,107 @@ def inspect_album(a,read,songs,games,albums,m,stop):
     t['links']=engine.links(m,dict(t,artist=m['artist']))
     return t
 
-def catalogue(d,profile,stop,report):
+def album_queries(songs,games,albums):
+    queries=[(songs[0],'song')]
+    if games or albums:queries.append(((games or albums)[0],'album'))
+    elif len(songs)>1:queries.append((songs[1],'song'))
+    return [kh.BASE+'/search?search='+quote(term[:96],safe='')+'&type='+kind for term,kind in queries]
+
+def inspect_page(profile,stop,url,track=None):
+    check(stop)
+    return kh.select(url,profile,stop,lambda *_:None,track,inspect=True)
+
+class Discovery:
+    """Start requests as soon as the title is known. Only reuse exact query matches."""
+    def __init__(self,profile,stop):
+        self.profile,self.stop=profile,stop
+        self.jobs={}
+        self.pool=futures.ThreadPoolExecutor(6)
+    def submit(self,k,fn,*args):
+        check(self.stop)
+        if k not in self.jobs:self.jobs[k]=self.pool.submit(fn,*args)
+        return self.jobs[k]
+    def web(self,m,songs,games,albums):
+        import web_search
+        k=('web',tuple(web_search.queries(m,songs,games,albums).items()))
+        return self.submit(k,web_search.search,self.profile,self.stop,m,songs,games,albums)
+    def archive(self,m,songs,games,albums):
+        k=('ia',m['artist'],tuple(songs[:2]),tuple(games[:1]),tuple(albums[:2]))
+        return self.submit(k,archive_candidates,songs,games,albums,m)
+    def page(self,url):
+        return self.submit(('kh',url),inspect_page,self.profile,self.stop,url)
+    def start(self,d):
+        songs,games,albums=context(d)
+        if not songs:return
+        self.web(d['m'],songs,games,albums)
+        self.archive(d['m'],songs,games,albums)
+        for url in album_queries(songs,games,albums):self.page(url)
+        self.submit('model',load_model)
+    def close(self):
+        self.pool.shutdown(wait=False,cancel_futures=True)
+
+def catalogue(d,profile,stop,report,pre=None):
     m=d['m']
     songs,games,albums=context(d)
     if not songs:raise Invalid('Coba ketik judul lagu dulu.')
-    def read(url,track=None):
-        check(stop)
-        return kh.select(url,profile,stop,lambda *_:None,track,inspect=True)
-    report('Mencari judul dan album di KHInsider dan Internet Archive…')
-    checks,errors,found,kh_albums=[],[],[],{}
-    with futures.ThreadPoolExecutor(1) as pool:
-        future=pool.submit(archive_candidates,songs,games,albums,m)
-        queries=[(songs[0],'song')]
-        if games or albums:queries.append(((games or albums)[0],'album'))
-        elif len(songs)>1:queries.append((songs[1],'song'))
-        for term,kind in queries:
+    def read(url,track=None):return inspect_page(profile,stop,url,track)
+    checks,errors,kh_albums=[],[],{}
+    with futures.ThreadPoolExecutor(3) as pool:
+        ia_job=pre.archive(m,songs,games,albums) if pre else pool.submit(archive_candidates,songs,games,albums,m)
+        pages=[pre.page(url) if pre else pool.submit(read,url) for url in album_queries(songs,games,albums)]
+        for job in pages:
             try:
-                rows=read(kh.BASE+'/search?search='+quote(term[:96],safe='')+'&type='+kind)['rows']
-                for name,url,row in rows:
+                for name,url,row in job.result()['rows']:
                     if kh.valid_album(url):
                         kh_albums[url]=dict(name=name,url=url,extra=' '.join(row.splitlines()[1:])[:100],source='KHInsider')
-            except (Invalid,OSError):
-                errors.append('KHInsider')
-                break
-        try:ia=future.result()
+            except Cancelled:raise
+            except Exception:errors.append('KHInsider')
+        try:ia=ia_job.result()
+        except Cancelled:raise
         except Exception:ia=[];errors.append('Internet Archive')
     check(stop)
-    report('AI lokal sedang membandingkan album dan kredit…')
     ranked=order(list(kh_albums.values())+ia,m,songs,games,albums,stop)
-    for source,limit in [('KHInsider',4),('Internet Archive',3)]:
-        for a in [r for r in ranked if r['source']==source][:limit]:
-            check(stop)
-            checks.append(a)
-            report('Memeriksa '+a['name'][:62]+'…')
-            try:
-                if source=='KHInsider':
-                    t=inspect_album(a,read,songs,games,albums,m,stop)
-                    if t:found.append(t);break
-                else:
-                    rows=sources.archive_files(engine.fetch,key,m,a['url'].split('/')[-1])
-                    for t in engine.rank(m,rows):
-                        if not t['flac'].get('ready'):continue
-                        t['links']=engine.links(m,t)
-                        found.append(t)
-                    if found and found[-1]['provider']=='Internet Archive':break
-            except (Invalid,OSError,ValueError,KeyError,TypeError):
-                errors.append(source)
+    def examine(a):
+        check(stop)
+        if a['source']=='KHInsider':
+            t=inspect_album(a,read,songs,games,albums,m,stop)
+            return [t] if t else []
+        rows=sources.archive_files(engine.fetch,key,m,a['url'].split('/')[-1])
+        tracks=[t for t in engine.rank(m,rows) if t['flac'].get('ready')]
+        for t in tracks:t['links']=engine.links(m,t)
+        return tracks
+    # Check independent sources in parallel. Consume each in relevance order.
+    groups=[[a for a in ranked if a['source']==src][:limit] for src,limit in [('KHInsider',4),('Internet Archive',3)]]
+    def inspect_group(group,width):
+        inspected,failures=[],[]
+        with futures.ThreadPoolExecutor(width) as pool:
+            for offset in range(0,len(group),width):
+                check(stop)
+                batch=group[offset:offset+width]
+                inspected.extend(batch)
+                jobs=[pool.submit(examine,a) for a in batch]
+                for a,job in zip(batch,jobs):
+                    try:
+                        tracks=job.result()
+                        if tracks:return tracks,inspected,failures
+                    except Cancelled:raise
+                    except Exception:failures.append(a['source'])
+        return [],inspected,failures
+    found=[]
+    with futures.ThreadPoolExecutor(2) as pool:
+        jobs=[pool.submit(inspect_group,g,width) for g,width in zip(groups,(2,3))]
+        for job in jobs:
+            tracks,visited,problems=job.result()
+            checks.extend(visited)
+            errors.extend(problems)
+            found.extend(tracks)
     check(stop)
     return ranked,checks,errors,found
 
-def web_lookup(m,songs,games,albums,profile,stop,report):
+def web_lookup(m,songs,games,albums,profile,stop,report,pre=None):
     import web_search,web_files
     report('Menelusuri web lewat Yahoo! JAPAN dan Bing…')
-    items,errors=web_search.search(profile,stop,m,songs,games,albums)
+    items,errors=pre.web(m,songs,games,albums).result() if pre else web_search.search(profile,stop,m,songs,games,albums)
     check(stop)
     report('AI lokal sedang menyaring hasil web…')
     ranked=order(items,m,songs,games,albums,stop)
@@ -256,29 +310,31 @@ def web_lookup(m,songs,games,albums,profile,stop,report):
         item.setdefault('status','Tautan web')
     return dict(count=len(ranked),checked=len(jobs),found=len(found),pages=pages),errors,found
 
-def research(d,profile,stop,report,mode='catalogue'):
+def research(d,profile,stop,report,mode='catalogue',pre=None):
     check(stop)
     m=d['m']
     songs,games,albums=context(d)
     if not songs:raise Invalid('Masukkan judul lagu dulu.')
     ranked,checks,errors,found=[],[],[],[]
     web=None
-    if mode in ('all','web'):
-        try:
-            web,errors,found=web_lookup(m,songs,games,albums,profile,stop,report)
-        except Cancelled:raise
-        except Exception:
-            errors.append('Pencarian web')
-            web=dict(count=0,checked=0,found=0,pages=[])
-    if mode!='web':
-        try:
-            ranked,checks,problems,tracks=catalogue(d,profile,stop,report)
-            errors.extend(problems)
-            found=tracks+found
-        except Cancelled:raise
-        except Exception:
-            if mode=='catalogue':raise
-            errors.append('Katalog album')
+    with futures.ThreadPoolExecutor(2) as pool:
+        web_job=pool.submit(web_lookup,m,songs,games,albums,profile,stop,report,pre) if mode in ('all','web') else None
+        album_job=pool.submit(catalogue,d,profile,stop,report,pre) if mode!='web' else None
+        if web_job:
+            try:web,errors,found=web_job.result()
+            except Cancelled:raise
+            except Exception:
+                errors.append('Pencarian web')
+                web=dict(count=0,checked=0,found=0,pages=[])
+        if album_job:
+            try:
+                ranked,checks,problems,tracks=album_job.result()
+                errors.extend(problems)
+                found=tracks+found
+            except Cancelled:raise
+            except Exception:
+                if mode=='catalogue':raise
+                errors.append('Katalog album')
     check(stop)
     previous=d['results']
     for t in reversed(found):
@@ -301,6 +357,7 @@ def merge_results(d,initial):
         f=t.get('flac',{})
         return f.get('ready') or (f.get('source')=='KHInsider' and
             (t.get('ai_verified') or (t.get('archive'),str(t.get('track')),t['title']) in kh.FEATURED))
+    first=identity(d['results'][0]) if d['results'] else None
     rows=list(initial)
     positions={identity(t):i for i,t in enumerate(rows)}
     for t in d['results']:
@@ -308,10 +365,12 @@ def merge_results(d,initial):
         if k not in positions:
             positions[k]=len(rows)
             rows.append(t)
-        elif direct(t) and not direct(rows[positions[k]]):
+        elif not direct(rows[positions[k]]) or (t.get('ai_verified') and direct(t)):
             rows[positions[k]]=t
     d['results']=rows
     candidates=[i for i,t in enumerate(rows) if direct(t)]
-    best=0 if not candidates or direct(rows[0]) else max(candidates,key=lambda i:rows[i].get('score',0))
+    best=positions.get(first,0)
+    if candidates:
+        best=0 if direct(rows[0]) else max(candidates,key=lambda i:rows[i].get('score',0))
     d['best']=best
     if not d.get('saved'):d['selection']=best

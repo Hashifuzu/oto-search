@@ -1,14 +1,20 @@
-# OtoSearch 1.7 untuk Windows x64
+# OtoSearch 1.8 untuk Windows x64
 
-Buka OtoSearch-1.7.exe. Riwayat dan simpanan versi sebelumnya tetap tersedia. Aplikasi menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak perlu Python, akun, atau kunci API. File .exe ini dibuat lokal dan belum ditandatangani secara digital.
+Buka OtoSearch-1.8.exe. Riwayat dan simpanan versi sebelumnya tetap tersedia. Aplikasi menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak perlu Python, akun, atau kunci API. File .exe ini dibuat lokal dan belum ditandatangani secara digital.
 
 ## Satu pencarian untuk semua sumber
 
-1. Tempel tautan YouTube agar pencarian langsung berjalan. Untuk teks, ketik judul lalu tekan Enter atau **Cari**. Kalau tahu nama game, coba **CLANNAD OP - Mag Mell**.
+1. Isi **Judul lagu**. Isi **Artis** jika tahu penyanyinya, lalu tekan Enter atau **Cari**. Contohnya, masukkan Hana di Artis dan Sakura no Uta di Judul lagu. Jika tahu nama game, kamu juga bisa mengetik **CLANNAD OP - Mag Mell** di Judul lagu. Tautan YouTube yang ditempel di Judul lagu langsung memulai pencarian dan mengisi kedua kolom dari metadata video.
 2. Kamu bisa membuka, menyimpan, atau mengunduh hasil awal selama aplikasi memeriksa sumber lain. Pencarian juga berjalan ketika hasil awal sudah memiliki FLAC. Saat hasil baru muncul, pilihan yang sudah kamu klik tetap dipertahankan.
 3. Jika belum ada unduhan pada kartu utama, aplikasi menampilkan kandidat FLAC siap unduh yang paling cocok setelah pemeriksaan selesai. Buka **Siap diunduh** untuk pilihan lain. Periksa kembali artis dan versi, lalu tekan **Unduh FLAC**. Berkas disimpan di Downloads\OtoSearch.
 4. Tekan **Batal** untuk menghentikan pemeriksaan lanjutan dan mempertahankan hasil awal. Pencarian baru menggantikan pencarian sebelumnya. Membuka hasil dari riwayat atau favorit tidak mengulang pencarian. Tekan **Cari** untuk memperbaruinya.
 5. **Sumber lain** menyatukan tautan toko, katalog dan halaman terkait. Sebagian situs memerlukan login, pembelian, atau konfirmasi. Gunakan hanya berkas yang boleh kamu unduh. Tautan KHInsider langsung tetap membuka halaman sumber di aplikasi.
+
+## Pencarian paralel
+
+Setelah judul tersedia, aplikasi menjalankan pencarian katalog musik, KHInsider, Internet Archive, Yahoo! JAPAN dan Bing secara bersamaan. Ketika ada kecocokan awal yang cukup kuat, aplikasi langsung menampilkannya. Sumber yang belum selesai tetap diperiksa. Langkah yang perlu informasi tambahan, misalnya pemeriksaan file di halaman album atau pencarian ulang dengan nama alternatif, menunggu informasi itu tersedia.
+
+OtoSearch mempertahankan urutan penilaian kandidat meskipun sumber merespons pada waktu yang berbeda. Pencarian lanjutan memakai ulang permintaan yang sama dalam satu pencarian. Kueri baru tetap diproses jika ada metadata tambahan. Durasi bergantung pada jaringan, perangkat, dan layanan yang merespons.
 
 ## Pemeriksaan sumber dan privasi
 
@@ -29,7 +35,7 @@ Aplikasi mencocokkan nama lagu dengan nama berkas, teks tautan atau tag FLAC, la
 
 ## Mencari lagu
 
-1. Tempel link video YouTube publik atau ketik “Penyanyi - Judul”. Ctrl+K memilih kolom pencarian.
+1. Isi kolom **Artis** dan **Judul lagu** secara terpisah. Ctrl+K memilih kolom **Judul lagu**.
 2. Link YouTube yang ditempel langsung memulai pencarian. Untuk teks yang diketik, tekan Enter atau Cari. Contoh untuk mencoba unduhan — https://youtu.be/NPdgPZ0u3zQ
 3. Bandingkan kredit dan durasinya. Klik kandidat lain jika ada, lalu tekan Simpan untuk menandai pilihanmu. Buka lagi lewat Tersimpan.
 4. Tombol YouTube, Bilibili, VGMdb dan Spotify membuka pencarian di browser. KHInsider dibuka di dalam OtoSearch. Tombol pada kartu utama membuka halaman rilis, tautan rekaman yang sudah dikurasi, atau cuplikan iTunes jika tersedia.
@@ -38,7 +44,7 @@ Aplikasi mencocokkan nama lagu dengan nama berkas, teks tautan atau tag FLAC, la
 
 1. Tempel https://youtu.be/PHhHFN3SlcA untuk Sakura no Uta atau https://youtu.be/B2iReisKmTk untuk Negai Boshi. Kedua contoh juga ada di **Contoh lagu**.
 2. Tekan **Unduh FLAC**. OtoSearch membuka halaman KHInsider dalam WebView2 terpisah dan memeriksa tautan Download FLAC yang tampil, nomor trek, nama dan durasi. Pemilihan langsung juga tersedia untuk trek yang sudah diperiksa lewat AI lokal. Versi piano atau instrumental tidak dipilih otomatis.
-3. Untuk album lainnya, tempel link halaman album atau halaman lagu dari https://downloads.khinsider.com/ di kolom cari. Kamu juga dapat menekan KHInsider di bagian katalog hasil. Pilih album, buka trek dan tekan **Unduh FLAC** pada bilah atas atau tautan Download FLAC di halaman.
+3. Untuk album lainnya, tempel link halaman album atau halaman lagu dari https://downloads.khinsider.com/ di kolom **Judul lagu**. Kamu juga dapat menekan KHInsider di bagian katalog hasil. Pilih album, buka trek dan tekan **Unduh FLAC** pada bilah atas atau tautan Download FLAC di halaman.
 4. Setelah selesai, tekan **Buka folder**. File disimpan di Downloads\OtoSearch. Untuk lagu yang dipilih secara manual nama file diawali dengan KHInsider.
 
 Jika situs meminta verifikasi, ikuti langkah di jendela KHInsider. Bila situs tidak menyediakan FLAC atau memblokir akses, aplikasi tidak dapat memaksakan unduhan. Menutup jendela pemilihan membatalkan proses. Klik Browser di kartu sumber untuk membuka halaman di browser biasa. OtoSearch tidak mengonversi berkas MP3. Ekstensi .mp3 pada URL halaman trek KHInsider bisa mengarah ke halaman berisi pilihan MP3 dan FLAC.
@@ -65,7 +71,7 @@ Semua pencarian video memeriksa katalog publik Internet Archive, termasuk lagu y
 
 Tidak ada konversi dari YouTube. Format berkas dan checksum yang sesuai tidak membuktikan kualitas master. File dari sumber publik dapat berupa konversi dari format lain. Metadata pencarian tidak memastikan rekaman identik.
 
-Jika tidak ada hasil FLAC, aplikasi mengecek tautan pembelian dari MusicBrainz bila ID rilis terkait tersedia. Pencarian manual di Qobuz, Bandcamp, OTOTOY dan KHInsider tersedia melalui tombol masing-masing. Format harus dicek di toko. Jika judul salah, perbaiki melalui tombol Koreksi judul pada hasil kosong atau ketik ulang di kolom pencarian.
+Jika tidak ada hasil FLAC, aplikasi mengecek tautan pembelian dari MusicBrainz bila ID rilis terkait tersedia. Pencarian manual di Qobuz, Bandcamp, OTOTOY dan KHInsider tersedia melalui tombol masing-masing. Format harus dicek di toko. Jika judul salah, perbaiki melalui tombol Koreksi judul pada hasil kosong atau ketik ulang di kolom **Judul lagu**.
 
 ## Cara membaca hasil
 

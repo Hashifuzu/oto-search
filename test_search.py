@@ -9,7 +9,7 @@ def track(name,score=50,ready=False):
     if ready:t['flac']=dict(ready=True,source='Web',token='ok')
     return t
 
-def data(q):
+def data(q,meta=None,preload=None,preview=None):
     return dict(q=q,ts=1,m=engine.parse(q),results=[track(q)],errors=[])
 
 def complete(d,profile,stop,report,mode):

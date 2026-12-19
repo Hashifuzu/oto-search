@@ -2,8 +2,9 @@
 import os, subprocess as sp, shutil, json, sys, time, ctypes
 from pathlib import Path
 import webview, khinsider, threading, ai_music
+from concurrent.futures import Future, wait
 from downloads import Downloads, Cancelled
-from engine import ROOT, HOME, Library, search, fetch, urlencode, parse, yt_id
+from engine import ROOT, HOME, Library, search, fetch, urlencode, parse, yt_id, fields
 EXTS=('mp3','m4a','ogg','flac','wav','aac','opus','mp4','webm')
 def run(cmd):
     p=sp.run(cmd,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.PIPE,timeout=55,creationflags=sp.CREATE_NO_WINDOW)
@@ -57,9 +58,15 @@ class App:
         self._serial=0
         self._stop=threading.Event()
         self._pending=None
+        self._discovery=None
+    def _close_discovery(self):
+        if self._discovery:
+            self._discovery.close()
+            self._discovery=None
     def _begin(self):
         with self._search_lock:
             self._stop.set()
+            self._close_discovery()
             self._stop=threading.Event()
             self._serial+=1
             self._pending=None
@@ -68,25 +75,37 @@ class App:
         with self._search_lock:
             if ticket is None or ticket==self._serial:
                 self._stop.set()
+                self._close_discovery()
                 self._pending=None
-    def _publish(self,d,ticket):
+    def _publish(self,d,ticket,remaining=None):
         with self._search_lock:
             if ticket!=self._serial or self._stop.is_set():return None
             self._library.put(d)
-            self._pending=d['q']
+            self._pending=(d['q'],remaining)
             return dict(d,ticket=ticket)
     def complete_search(self,ticket):
         # Only the latest lookup can commit results. Serialize use of the local model.
         with self._scan_lock:
             with self._search_lock:
                 if ticket!=self._serial or not self._pending:return None
-                q,stop=self._pending,self._stop
+                (q,remaining),stop,pre=self._pending,self._stop,self._discovery
                 self._pending=None
+                self._discovery=None
             try:
                 item=next((x for x in self.library() if x['q']==q),None)
                 if not item:return None
                 initial=list(item['results'])
-                d=ai_music.research(item,self._profile,stop,lambda _:None,'all')
+                if remaining is not None:
+                    try:
+                        while not wait([remaining],timeout=.25).done:ai_music.check(stop)
+                        complete=remaining.result()
+                        complete.update(ts=item['ts'],saved=item.get('saved',False))
+                        item=complete
+                    except Cancelled:raise
+                    except Exception:item['errors'].append('Katalog')
+                ai_music.check(stop)
+                args=(item,self._profile,stop,lambda _:None,'all')
+                d=ai_music.research(*args,pre=pre) if pre else ai_music.research(*args)
                 ai_music.merge_results(d,initial)
                 with self._search_lock:
                     if stop.is_set() or ticket!=self._serial:return None
@@ -97,6 +116,8 @@ class App:
             except Exception:
                 if self._testing:raise
                 return dict(error='Sebagian sumber tidak dapat diperiksa.')
+            finally:
+                if pre:pre.close()
     def download(self,q,index,checksum):
         # JS can only select an entry that this instance discovered and saved.
         row=next((x for x in self.library() if x['q']==q),None)
@@ -136,21 +157,46 @@ class App:
         return False
     def library(self,action='',q='',selection=0):
         return self._library.listing(action,q,selection)
-    def find(self,q):
+    def find(self,q,artist=None):
         ticket=self._begin()
+        def start_sources(seed):
+            with self._search_lock:
+                if ticket!=self._serial or self._stop.is_set():raise Cancelled
+                self._discovery=ai_music.Discovery(self._profile,self._stop)
+                self._discovery.start(seed)
         try:
             vid=yt_id(q.strip())
-            if vid: q='https://youtu.be/'+vid
-            d=search(q)
+            meta=None
+            if vid:q='https://youtu.be/'+vid
+            elif artist is not None:q,meta=fields(artist,q)
+            first,complete=Future(),Future()
+            def collect():
+                try:
+                    def preview(partial):first.set_result((partial,complete))
+                    result=search(q,meta,preload=start_sources,preview=preview)
+                    complete.set_result(result)
+                    if not first.done():first.set_result((result,None))
+                except Exception as exc:
+                    complete.set_exception(exc)
+                    if not first.done():first.set_exception(exc)
+            threading.Thread(target=collect,daemon=True).start()
+            d,remaining=first.result()
             if d['errors'] and not d['results']:
                 for item in self.library():
-                    if item['q']==d['q'] and item['results']: return dict(item,cached=True)
-            return self._publish(d,ticket)
+                    if item['q']==d['q'] and item['results']:
+                        d['results']=item['results']
+                        d['cached']=True
+                        break
+            return self._publish(d,ticket,remaining)
+        except Cancelled:return None
         except ValueError as e:
+            self.cancel_search(ticket)
             for item in self.library():
                 if item['q']==q.strip() and item['results']: return dict(item,cached=True)
             return dict(error=str(e))
         except Exception:
+            self.cancel_search(ticket)
+            if self._testing:raise
             return dict(error='Pencarian gagal. Coba ulangi dengan judul dan nama penyanyi.')
     def audio(self,mode,client='',user=''):
         try:
@@ -191,8 +237,9 @@ def smoke(window):
     log=Path.cwd()/'OtoSearch-check.txt'
     try:
         until("!!document.querySelector('.row')")
+        if not window.evaluate_js("!!document.querySelector('#artist') && !!document.querySelector('#songTitle') && document.querySelectorAll('main input').length===2"):raise RuntimeError('Artist and title fields missing')
         if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly')"):raise RuntimeError('Unexpected mode controls')
-        window.evaluate_js("let clip1=new DataTransfer();clip1.setData('text/plain','https://www.youtube.com/watch?v=PHhHFN3SlcA');document.querySelector('#query').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip1,bubbles:true,cancelable:true}));void 0")
+        window.evaluate_js("let clip1=new DataTransfer();clip1.setData('text/plain','https://www.youtube.com/watch?v=PHhHFN3SlcA');document.querySelector('#songTitle').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip1,bubbles:true,cancelable:true}));void 0")
         until("!!document.querySelector('.details')")
         summary=window.evaluate_js("document.getElementById('main').innerText")
         if not all(s in summary for s in ('3:57','櫻ノ詩','Hana','29,75 MB','FLAC','Trek 1')): raise ValueError(summary)
@@ -206,8 +253,8 @@ def smoke(window):
         old=window.evaluate_js("document.getElementById('main').innerText")
         if not all(s in old for s in ('5:13','願い星','Luna','Dengar di YouTube','FLAC','Bilibili')): raise ValueError(old)
         summary+='\n'+old
-        def unified(query):
-            window.evaluate_js("go('home');document.querySelector('#query').value="+json.dumps(query)+";document.querySelector('#submit').click();void 0")
+        def unified(query,artist=""):
+            window.evaluate_js("go('home');document.querySelector('#artist').value="+json.dumps(artist)+";document.querySelector('#songTitle').value="+json.dumps(query)+";document.querySelector('#submit').click();void 0")
             until("!!cur && !pending && !!cur.ai",900)
             detail=window.evaluate_js("document.getElementById('main').innerText")
             if window.evaluate_js("!!document.querySelector('#autoAI,#askAI,#webOnly,.aiBox,.webLinks') || /AI lokal|Hasil web|Cari dengan AI|Cari web saja/i.test(document.body.innerText)"):
@@ -220,7 +267,7 @@ def smoke(window):
                 raise RuntimeError(detail)
             summary+='\nPASS merged catalogue\n'+detail
         if '--test-web' in sys.argv:
-            detail=unified('Chopin - Canon in F minor, B. 129a')
+            detail=unified('Canon in F minor, B. 129a','Chopin')
             if not window.evaluate_js("!!cur.ai.web.pages.length && !!document.querySelector('#otherSources')"):
                 raise RuntimeError(detail)
             summary+='\nPASS merged links\n'+detail
@@ -235,7 +282,7 @@ def smoke(window):
                 if 'Unduhan selesai' not in outcome or expected not in outcome:raise RuntimeError(outcome)
                 summary+='\n'+outcome
         if '--test-transfer' in sys.argv:
-            window.evaluate_js("""go('home');let clip=new DataTransfer();clip.setData('text/plain','https://www.youtube.com/watch?v=NPdgPZ0u3zQ');document.querySelector('#query').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip,bubbles:true,cancelable:true}));void 0""")
+            window.evaluate_js("""go('home');let clip=new DataTransfer();clip.setData('text/plain','https://www.youtube.com/watch?v=NPdgPZ0u3zQ');document.querySelector('#songTitle').dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip,bubbles:true,cancelable:true}));void 0""")
             until("!!document.querySelector('#getFlac')")
             summary+='\n'+window.evaluate_js("document.getElementById('main').innerText")
             window.evaluate_js("document.getElementById('getFlac').click()")
@@ -269,7 +316,7 @@ def main():
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('OtoSearch.Music.1')
     profile=Path(tempfile.mkdtemp(prefix='oto-test-')) if testing else HOME
     app=App(profile,Path.cwd()/'test-downloads' if testing else None)
-    win=webview.create_window('OtoSearch 1.7',html=(ROOT/'index.html').read_text('utf8'),js_api=app,width=1120,height=775,
+    win=webview.create_window('OtoSearch 1.8',html=(ROOT/'index.html').read_text('utf8'),js_api=app,width=1120,height=775,
          min_size=(780,580),background_color='#101114',text_select=True,zoomable=True,hidden=testing)
     win.events.closing+=app.cancel_download
     win.events.closing+=app.cancel_search

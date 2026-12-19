@@ -10,7 +10,7 @@ button:hover,a:hover{color:var(--green)}button:active,a:active{transform:scale(.
 button:disabled{opacity:.5;cursor:progress}svg.ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;flex-shrink:0}
 .wrap{width:91%;max-width:1170px;margin:auto}
 header{height:74px;border-bottom:1px solid #28292e}
-header .wrap,.row,.actions,.title,.logo,nav,form,.chips,.space,.head{display:flex;align-items:center}
+header .wrap,.row,.actions,.title,.logo,nav,.chips,.space,.head{display:flex;align-items:center}
 header .wrap{height:100%;justify-content:space-between}
 .logo{font-weight:750;letter-spacing:-1px;font-size:23px;gap:11px;padding:0}.mark{background:var(--green);color:#111418;display:grid;place-items:center;height:34px;width:34px;border-radius:10px}.mark .ic{stroke-width:2.4;width:24px;height:24px}
 nav{gap:6px}nav button,.tools{font-weight:500;color:#b8b9c3;height:38px;border-radius:10px;padding:0 16px}
@@ -22,16 +22,18 @@ main{padding:29px 0 35px}#stage{isolation:isolate;position:relative;overflow:hid
 h1,h2,h3,p{margin:0}h1{font-size:clamp(42px,4.6vw,64px);line-height:1.04;font-weight:700;letter-spacing:-.053em}
 .intro p{color:#bcbdc9;font-size:16px;line-height:1.5;margin:15px 0 24px}
 .green{color:var(--green)}
-form{background:#0f1014;border:1px solid #404149;border-radius:14px;padding:6px;gap:8px;box-shadow:0 5px 20px #0002}
-form:focus-within{border-color:#b9eb75;box-shadow:0 0 0 3px #c2fa7211}
-form>.ic{color:#9fa0ad;margin-left:10px;width:20px;height:20px}
+form{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.18fr) auto;align-items:end;gap:12px}
+form label{display:grid;gap:8px;min-width:0;font-size:14px;color:#eeedf5;font-weight:600}
+form label small{color:#aeadbd;font-weight:400;font-size:12px;margin-left:3px}
+form label input{display:block;width:100%;height:47px;background:#111217;border:1px solid #474851;border-radius:10px;padding:0 13px;font-weight:450}
+form label input:focus{border-color:#b9eb75;box-shadow:0 0 0 3px #c2fa7211}
 input{background:none;outline:none!important;border:0;min-width:0;flex:1;font-size:15px;padding:0 3px;height:40px}
 input::placeholder{color:#93949e}
 .primary,.soft,.plain{border-radius:9px;padding:0 16px;height:40px;font-size:14px}
 .primary{background:var(--green);color:#161b11;font-weight:680}.primary:hover{background:#d6ff9c;color:#131710}
 .soft{border:1px solid #3c3d45;background:#24252c}.soft:hover,.tools:hover{background:#303139;border-color:#51525e}
 .plain{padding:0 9px;color:#b9bac4}
-form .primary{height:45px;font-size:15px;padding:0 19px}
+form .primary{height:47px;font-size:15px;padding:0 19px}
 .row{padding:12px 14px;gap:16px;width:100%;text-align:left;justify-content:flex-start;min-height:73px;border-radius:13px}
 .row:hover{background:#22242a;color:white}.row+.row{border-top:1px solid #292a31;border-radius:0}
 .row>.ic:last-child{color:#a9abb3;margin-right:4px}.row:hover>.ic:last-child{color:var(--green)}
@@ -53,7 +55,7 @@ form .primary{height:45px;font-size:15px;padding:0 19px}
 .info{flex:1;min-width:0}.info strong,.info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info strong{font-size:15px;font-weight:600}.info span,.muted,small{font-size:13px;font-weight:400;color:var(--muted)}
 .info span{margin-top:4px}.tag{color:#babcc7;font-size:12px;background:#26272e;border:1px solid #343640;border-radius:7px;font-weight:500;padding:4px 9px}
-.head{margin-bottom:23px}.head form{flex:1;max-width:760px}.head form .primary{height:38px}
+.head{margin-bottom:23px}.head form{flex:1;max-width:760px}.head form .primary,.head form input{height:42px}.head>.plain{align-self:end}.head form label{gap:5px}
 .panel{background:linear-gradient(115deg,#20212a,#191a1f);border:1px solid #32343e;border-radius:20px;padding:25px}
 .match{display:flex;align-items:center;gap:26px}.smallart{width:clamp(155px,19vw,235px);height:auto;aspect-ratio:1;border-radius:13px;box-shadow:0 12px 20px #0003}
 .details{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -73,7 +75,7 @@ dialog input{display:block;width:100%;background:#121318;border:1px solid #41424
 hr{border:none;border-top:1px solid #36373e;margin:22px 0}
 #toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#e5e7ec;color:#111218;border-radius:14px;box-shadow:0 7px 25px #0006;font-weight:570;padding:12px 21px;z-index:50}
 audio{width:100%;height:38px;margin-top:13px}#player:empty{display:none}
-@media(max-width:930px){.wrap{width:93%}.intro{padding:32px 3.7%}.intro>*{max-width:64%}.intro p{font-size:14px}.art{width:34%}.tools,nav button{padding:0 11px}.match{gap:19px}.panel{padding:20px}.plain{padding:0 5px}form{gap:4px}form .primary{padding:0 13px}input{font-size:14px}}
+@media(max-width:930px){.wrap{width:93%}.intro{padding:32px 3.7%}.intro>*{max-width:64%}.intro p{font-size:14px}.art{width:34%}.tools,nav button{padding:0 11px}.match{gap:19px}.panel{padding:20px}.plain{padding:0 5px}form{gap:8px}form .primary{padding:0 13px}form label input{padding:0 9px}input{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .lossless{margin-top:19px;padding:15px 18px;background:linear-gradient(105deg,#263327,#1b251f);border:1px solid #404f38;border-radius:13px;display:flex;align-items:center;gap:15px}.lossless .disc{border-radius:50%;background:#364632;color:var(--green);display:grid;place-items:center;width:43px;height:43px;flex:none}.lossless .disc .ic{width:26px;height:26px}.lossless .body{flex:1;min-width:0;overflow-wrap:anywhere}.lossless strong{font-size:16px;color:var(--green)}.lossless p{font-size:13px;line-height:1.55;color:#ced9c8;margin-top:4px}.lossless a{flex-shrink:0}.fileinfo{font-size:13px;line-height:1.55;margin-top:17px;border-top:1px solid #383942;padding-top:13px;color:#c4c5ce}.fileinfo a{margin-left:7px;font-size:13px;height:32px}.tag.found{color:var(--green);background:#223023;border-color:#374731}.note{margin-top:12px}.smallart{max-width:205px}@media(max-width:850px){.lossless{padding:12px}.lossless .disc{display:none}}
 #transfer:not([hidden]){position:fixed;z-index:40;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;width:min(620px,92vw);padding:17px 19px;background:#22252b;border:1px solid #4d535b;border-radius:18px;box-shadow:0 12px 50px #000a}
@@ -156,14 +158,31 @@ const samples=[
 ['https://youtu.be/NPdgPZ0u3zQ','Monkeys Spinning Monkeys','Kevin MacLeod','YouTube']];
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3600)}
 function draw(s){main.innerHTML='<div id="page">'+s+'</div>';window.scrollTo(0,0);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page))}
-function form(q=''){return `<form onsubmit="event.preventDefault();find($('query').value)">${ic('link')}<input id="query" maxlength="600" value="${esc(q)}" placeholder="Link YouTube / KHInsider atau judul" autocomplete="off" aria-label="Link YouTube, KHInsider, atau judul lagu"><button class="plain" type="button" title="Tempel dari clipboard" aria-label="Tempel" onclick="paste()">${ic('paste')}</button><button class="primary" id="submit">${ic('search')} Cari</button></form>`}
-async function paste(){let s=await api.paste();if(s){acceptPaste(s)}else toast('Salin link atau judul lagu dulu.')}
+let draft={};
+function values(m={}){
+ return {artist:m.input_artist??m.artist??'',title:m.input_title??m.title??''};
+}
+function form(m){
+ const {artist,title}=values(m);
+ return `<form onsubmit="event.preventDefault();submitSong()" autocomplete="off">
+ <label for="artist"><span>Artis <small>opsional</small></span><input id="artist" name="artist" maxlength="90" value="${esc(artist)}" placeholder="Hana" spellcheck="false"></label>
+ <label for="songTitle">Judul lagu<input id="songTitle" name="title" maxlength="600" value="${esc(title)}" placeholder="Sakura no Uta" required spellcheck="false"></label>
+ <button class="primary" id="submit" type="submit">${ic('search')}Cari</button></form>`;
+}
+function submitSong(){
+ const title=$('songTitle').value.trim(),artist=$('artist').value.trim();
+ if(!title){$('songTitle').focus();return toast('Masukkan judul lagu.')}
+ const previous=values(cur?.m);
+ if(cur?.m.video&&title===previous.title&&artist===previous.artist)return find(cur.q);
+ if(!ytPattern.test(title)&&!khPattern.test(title)&&title.length>130)return toast('Judul maksimal 130 karakter.');
+ find(title,artist)
+}
 const safe=u=>/^https:\/\//.test(u||'')?esc(u):'';
 function image(a,n=0){return a?.cover&&safe(a.cover)?`<img alt="" src="${safe(a.cover)}" onerror="this.parentNode.innerHTML=art()">`:art(n)}
 function row(t,artist,badge,fn,pic,end='arrow'){return `<button class="row" onclick="${fn}"><div class="mini">${pic}</div><div class="info"><strong>${esc(t)}</strong><span>${esc(artist)}</span></div><div class="tag">${esc(badge)}</div>${ic(end)}</button>`}
 function historyRow(d){
 const a=d.results[d.selection||0]||d.m;return row(a.title+(a.alias?' · '+a.alias:''),[a.artist,a.game_en||a.album||d.m.source].filter(Boolean).join('  ·  '),d.saved?'Tersimpan':new Date(d.ts*1000).toLocaleDateString('id-ID',{day:'numeric',month:'short'}),'openItem('+items.indexOf(d)+')',image(a))}
-function home(){draw(`<div id="stage"><div class="art"><div class="record"></div><div class="sleeve">${art()}</div></div><div class="intro"><h1>Temukan versi<br><span class="green">lengkapnya.</span></h1><p>Tempel link YouTube atau ketik judul lagu untuk mencari FLAC.</p>${form()}</div></div>
+function home(){draw(`<div id="stage"><div class="art"><div class="record"></div><div class="sleeve">${art()}</div></div><div class="intro"><h1>Temukan versi<br><span class="green">lengkapnya.</span></h1><p>Cari FLAC dengan judul lagu dan nama artis.</p>${form()}</div></div>
 <div class="title"><h2>${items.length?'Pencarian terakhir':'Coba pencarian'}</h2>${items.length?'<button onclick="go(\'history\')">Lihat semua '+ic('arrow')+'</button>':''}<button onclick="showSources()">Contoh lagu</button></div><div class="list">${items.length?items.slice(0,3).map(historyRow).join(''):samples.map((a,i)=>row(a[1],a[2],a[3],'find(samples['+i+'][0])',art(i),'up')).join('')}</div>`)}
 function go(p){stopSearch();job++;page=p;cur=null;if(p==='home')return home();let saved=p==='saved', arr=items.filter(d=>!saved||d.saved);
 draw(`<div class="title"><h2>${saved?'Tersimpan':'Riwayat pencarian'}</h2>${!saved&&arr.some(d=>!d.saved)?'<button onclick="clearHistory()">'+ic('trash')+'Hapus riwayat</button>':''}</div>`+(arr.length?'<div class="list">'+arr.map(historyRow).join('')+'</div>':empty(saved?'Belum ada lagu tersimpan':'Belum ada riwayat',saved?'Tekan Simpan di hasil pencarian untuk menambahkannya di sini.':'Pencarian dari perangkat ini akan muncul di sini.')))}
@@ -172,16 +191,16 @@ function modal(t,s,extra=''){$('message').innerHTML=`<div class="space"><h2>${es
 function clearHistory(){modal('Hapus riwayat?','Lagu yang disimpan tetap ada.',`<button class="soft" onclick="clearNow()">Hapus riwayat</button>`)}
 async function clearNow(){$('message').close();items=await api.library('clear','');go('history')}
 function openItem(i){stopSearch();job++;cur=items[i];if(cur.revision!==4&&!cur.saved)return find(cur.q);sel=cur.selection||0;result()}
-function head(q){return `<div class="head"><button class="plain" onclick="go('${page}')">${ic('back')}Kembali</button>${form(q)}</div>`}
+function head(q){return `<div class="head"><button class="plain" onclick="go('${page}')">${ic('back')}Kembali</button>${form(cur?.q===q?cur.m:draft)}</div>`}
 function waiting(q,t){draw(head(q)+`<div class="empty panel"><div class="spin"></div><h2>${t}</h2><p>Hasil akan muncul di sini.</p><button onclick="go('home')" class="soft">Kembali</button></div>`)}
 async function finish(d,n,q){if(job!==n)return;if(!d)return go('home');if(d.error)return draw(head(q)+empty('Belum bisa mencari',d.error));
 items=await api.library('','');if(job!==n)return;
 cur=d;sel=d.best||0;picked=false;pending=d.ticket||0;result();
 if(pending)completeSearch(n,pending)}
-async function find(q){q=q.trim();if(!q){toast('Masukkan link atau judul dulu.');return}
+async function find(q,artist=null){q=q.trim();if(!q){toast('Masukkan link atau judul dulu.');return}
 if(khPattern.test(q))return openKH(q);
-stopSearch();const n=++job;page='home';waiting(q,'Mencari lagu dan FLAC…');
-try{await finish(await api.find(q),n,q)}catch(e){if(n===job)draw(head(q)+empty('Koneksi aplikasi terputus','Buka kembali aplikasi lalu coba lagi.'))}}
+stopSearch();const n=++job;page='home';cur=null;draft={artist:artist||'',title:q};waiting(q,'Mencari lagu dan FLAC…');
+try{await finish(await api.find(q,artist),n,q)}catch(e){if(n===job)draw(head(q)+empty('Koneksi aplikasi terputus','Buka kembali aplikasi lalu coba lagi.'))}}
 function link(text,u,cls='soft',icon='up'){return safe(u)?`<a class="${cls}" href="${safe(u)}" rel="noreferrer" target="_blank">${esc(text)}${ic(icon)}</a>`:''}
 function links(dict){return '<div class="links">'+Object.entries(dict).map(([k,u])=>link(k,u)).join('')+'</div>'}
 async function save(){picked=true;let k=cur.q;items=await api.library('toggle',k,sel);if(cur?.q===k){result();toast(items.find(d=>d.q===k)?.saved?'Pencarian disimpan':'Dihapus dari Tersimpan')}}
@@ -211,12 +230,12 @@ document.addEventListener('click',ev=>{
 const ytPattern=/^(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)/i;
 function acceptPaste(text){
  text=text.trim();
- if(!$('query')||!text)return;
- $('query').value=text;
- if(ytPattern.test(text)||khPattern.test(text))find(text);else $('query').focus();
+ if(!$('songTitle')||!text)return;
+ $('songTitle').value=text;
+ if(ytPattern.test(text)||khPattern.test(text))find(text);else $('songTitle').focus();
 }
 document.addEventListener('paste',e=>{
- if(e.target.id!=='query')return;
+ if(e.target.id!=='songTitle')return;
  const t=e.clipboardData?.getData('text/plain')?.trim();
  if(t&&(ytPattern.test(t)||khPattern.test(t))){e.preventDefault();acceptPaste(t)}
 });
@@ -332,7 +351,7 @@ html+=`<div class="panel"><div class="match"><div class="smallart">${image(a)}</
 ${a.archive&&!a.flac?link('Album',a.archive):''}${a.url===a.flac?.url?'':link(a.flac?.direct?'Lihat album':a.provider.split(' ·')[0].split(' +')[0],a.url)}${a.bili?link('Bilibili',a.bili):''}</div><div id="player"></div>
 </div></div>${sourcePanel(a)}<div class="note">Skor metadata ${a.score}/100 · ${esc(provider(a))}. Format mengikuti katalog. Kualitas master belum diuji.${m.composer?' Komposer di video — '+esc(m.composer)+'.':''}</div></div>`;
 }else if(pending)html+='<div class="panel"><h2>'+esc(m.title)+'</h2><p class="note">Mencari rekaman yang cocok…</p></div>';
-else html+=`<div class="panel"><h2>Belum ada kecocokan yang cukup kuat</h2><p class="note">Judul yang terbaca — ${esc([m.artist,m.title].filter(Boolean).join(' - '))}</p><button class="soft" style="margin-top:14px" onclick="$('query').value=[cur.m.artist,cur.m.title].filter(Boolean).join(' - ');$('query').focus()">Koreksi judul</button></div>`;
+else html+=`<div class="panel"><h2>Belum ada kecocokan yang cukup kuat</h2><p class="note">Judul yang terbaca — ${esc([m.artist,m.title].filter(Boolean).join(' - '))}</p><button class="soft" style="margin-top:14px" onclick="$('songTitle').select()">Koreksi judul</button></div>`;
 html+=directPanel(results);
 if(cur.references?.length)html+='<div class="note">Video terdaftar di '+cur.references.map(r=>link(r.label+' · '+r.title,r.url,'plain')).join(' ')+'</div>';
 if(results.some((b,i)=>i!==sel&&!ready(b)))html+='<div class="title"><h2>Kandidat lain</h2></div><div class="list">'+results.map((b,i)=>i===sel||ready(b)?'':row(b.title+' · '+fmt(b.seconds),[b.artist,provider(b),b.album].filter(Boolean).join(' · '),(b.flac?.ready?'Siap unduh · ':b.flac?'FLAC · ':'')+b.version,'choose('+i+')',image(b,i+1))).join('')+'</div>';
@@ -351,11 +370,11 @@ if(refresh&&$('matches')){
 }
 async function sound(mode){
 if(mode==='identify'&&!$('client').value.trim()){return $('client').focus()}
-stopSearch();tools.close();let n=++job;waiting('','Memeriksa sidik audio…');
+stopSearch();draft={};cur=null;tools.close();let n=++job;waiting('','Memeriksa sidik audio…');
 try{let d=await api.audio(mode,$('client').value,$('userKey').value);
 if(job!==n)return;
 if(d?.score!==undefined){go('home');return modal('Kesamaan bit terbaik '+d.score+'%',d.names.join(' dan ')+'. Nilai ini membandingkan bagian paling mirip dari dua rekaman. Nilai tinggi bisa berarti ada bagian yang sama, tetapi tidak membuktikan seluruh lagu identik.')}
 await finish(d,n,'')}catch(e){go('home');toast('Alat audio tidak merespons.')}}
 window.addEventListener('pywebviewready',async()=>{api=window.pywebview.api;items=await api.library('','');go('home')});
-document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();if(!$('query'))go('home');$('query').select()}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();if(!$('songTitle'))go('home');$('songTitle').select()}});
 </script></body></html>

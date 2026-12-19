@@ -279,7 +279,21 @@ def links(m,a):
       'KHInsider':'https://downloads.khinsider.com/search?search='+quote(ost),
       'Bilibili':'https://search.bilibili.com/all?keyword='+quote(term+' 完整版'),
       'MusicBrainz':MB+'search?type=recording&query='+quote(a['title']+' '+a['artist'])}
-def search(q,meta=None):
+def fields(artist,title):
+    """Respect the field boundary even if either value contains a hyphen."""
+    artist=artist.strip()[:90]
+    title=title.strip()[:130]
+    if not title:raise ValueError('Masukkan judul lagu.')
+    m=parse(title)
+    # Preserve explicit soundtrack context such as “CLANNAD OP - Mag Mell”.
+    if not m['game'] and '「' not in title:
+        m['title']=strip_labels(nf(title)).strip() or title
+    m.update(artist=artist,input_artist=artist,input_title=title)
+    q=(artist+' - ' if artist else '')+title
+    m['source']=q
+    return q,m
+
+def search(q,meta=None,preload=None,preview=None):
     q=q.strip()[:600]
     if not q: raise ValueError('Masukkan judul atau tautan dulu.')
     vid=yt_id(q) if meta is None else ''
@@ -292,6 +306,8 @@ def search(q,meta=None):
     seen=set()
     # Every video gets a live lossless search, including videos with an older local result.
     checked=[]
+    # Build the shared TLS context once instead of loading certificates per worker.
+    if preload:downloads.tls()
     with futures.ThreadPoolExecutor(10) as pool:
         jobs={}
         for label in providers.DB:
@@ -303,12 +319,32 @@ def search(q,meta=None):
             jobs[pool.submit(store,m,'JP' if jp else 'US')]='iTunes'
             if jp or m['game_en'] or m['game']:jobs[pool.submit(store,m,'US' if jp else 'JP')]='iTunes alternatif'
         jobs[pool.submit(sources.archive_search,fetch,key,m,(),seen)]='Internet Archive'
+        def offer(batch):
+            nonlocal preview
+            if not preview or not batch:return
+            ranked=rank(m,[dict(x) for x in batch])
+            if not ranked:return
+            top=ranked[0]
+            # Only surface an early match with corroborating metadata.
+            if not (top.get('video_match') or top.get('indexed') or top.get('stream') or
+                    top.get('flac',{}).get('ready') or
+                    (top['score']>=70 and key(m['artist'])==key(top['artist']) and key(m['title'])==key(top['title']))):return
+            for t in ranked:t['links']=links(m,t)
+            preview(dict(q=q,m=dict(m),results=ranked,links=links(m,m),errors=[],ts=int(time.time()),
+                         revision=4,checked=[],references=[]))
+            preview=None
+        if preload:preload(dict(m=dict(m),results=list(rows)))
+        offer(rows)
+        batches={}
+        for job in futures.as_completed(jobs):
+            try:batches[job]=job.result()
+            except Exception:errors.append(jobs[job]);continue
+            offer(batches[job])
+        # Keep ties independent of the order in which requests finished.
         for job,name in jobs.items():
-            try:
-                additions=job.result()
-                rows.extend(additions)
-                if additions:checked.append(name)
-            except Exception: errors.append(name)
+            if batches.get(job):
+                rows.extend(batches[job])
+                checked.append(name)
     results=rank(m,rows)
     # Video IDs can resolve a track even when the uploader supplied no useful credits.
     exact=next((x for x in results if x.get('video_match')),None)
@@ -331,9 +367,9 @@ def search(q,meta=None):
         # The artist may only be present in the returned release metadata.
         probe=dict(m)
         if not probe['artist']:
-            exact={x['artist'] for x in results if key(x['title'])==key(m['title']) and x['artist']
+            artists={x['artist'] for x in results if key(x['title'])==key(m['title']) and x['artist']
                 and (not m['duration'] or abs(m['duration']-x['seconds'])<6)}
-            if len(exact)==1:probe['artist']=exact.pop()
+            if len(artists)==1:probe['artist']=artists.pop()
         albums=[m.get('album_hint',''),m.get('game_en',''),m.get('game','')]+[x.get('album','') for x in results if x['score']>=48]
         albums=[x for x in albums if x and key(x)!=key(m['title'])]
         if probe['artist'] and (albums or not m['artist']):

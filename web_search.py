@@ -1,5 +1,6 @@
 """Search the public web in an isolated WebView2 profile. No app bridge or logins."""
 import base64,json,re,time
+import concurrent.futures as futures
 from urllib.parse import quote,parse_qs,urlsplit
 from downloads import Cancelled
 from web_files import valid_url
@@ -138,7 +139,14 @@ def browser(profile,stop,queries):
 
 def search(profile,stop,m,songs,games,albums):
     q=queries(m,songs,games,albums)
-    pages=browser(profile,stop,q)
+    pages={}
+    # Independent views keep search navigation, timeouts and failures separate.
+    with futures.ThreadPoolExecutor(2) as pool:
+        jobs=[pool.submit(browser,profile,stop,{name:term}) for name,term in q.items()]
+        for job in jobs:
+            try:pages.update(job.result())
+            except Cancelled:raise
+            except Exception:continue
     sites={}
     for name,rows in pages.items():
         for title,raw,snippet in rows:
