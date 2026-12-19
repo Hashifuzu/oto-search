@@ -2,19 +2,19 @@
 
 Cari lagu dan OST dalam format FLAC dari judul, nama artis, atau tautan YouTube.
 
-[![Unduh OtoSearch 2.3.2 untuk Windows x64, EXE 125 MB](docs/unduh-windows.svg)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.2/OtoSearch-2.3.2.exe)
+[![Unduh OtoSearch 2.3.3 untuk Windows x64, EXE 125 MB](docs/unduh-windows.svg)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.3/OtoSearch-2.3.3.exe)
 
-**[Unduh langsung (.exe)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.2/OtoSearch-2.3.2.exe)** · [Catatan rilis dan SHA-256](https://github.com/Hashifuzu/oto-search/releases/tag/v2.3.2)
+**[Unduh langsung (.exe)](https://github.com/Hashifuzu/oto-search/releases/download/v2.3.3/OtoSearch-2.3.3.exe)** · [Catatan rilis dan SHA-256](https://github.com/Hashifuzu/oto-search/releases/tag/v2.3.3)
 
-Buka `OtoSearch-2.3.2.exe` tanpa instalasi. Tempel tautan YouTube di **Judul lagu** atau ketik judul dan tekan **Cari**.
+Buka `OtoSearch-2.3.3.exe` tanpa instalasi. Tempel tautan YouTube di **Judul lagu** atau ketik judul dan tekan **Cari**.
 
 ![Beranda OtoSearch dengan kolom Judul lagu, Artis, dan Riwayat pencarian](docs/otosearch.png)
 
 OtoSearch menggunakan Microsoft Edge WebView2 Runtime bawaan Windows. Pencarian utama tidak memerlukan Python, akun, atau kunci API. Riwayat dan simpanan versi sebelumnya tetap tersedia. File EXE belum ditandatangani secara digital.
 
-## Tampilan dan pencarian versi 2.3.2
+## Tampilan dan pencarian versi 2.3.3
 
-OtoSearch memakai tema gelap monokrom dengan dua kolom pencarian. Sampul album tampil dalam skala abu-abu tanpa mengubah file aslinya. Piringan berputar saat kolom aktif atau pencarian awal berjalan. Gerakan mengikuti pengaturan aksesibilitas Windows. Beranda menampilkan lima pencarian terbaru. Klik judul untuk membuka hasilnya atau buka tab **Riwayat** untuk melihat semua pencarian.
+OtoSearch memakai tema gelap monokrom dengan dua kolom pencarian. Sampul album mempertahankan warna asli dari katalog di hasil pencarian, riwayat, dan daftar tersimpan. Piringan berputar saat kolom aktif atau pencarian awal berjalan. Gerakan mengikuti pengaturan aksesibilitas Windows. Beranda menampilkan lima pencarian terbaru. Klik judul untuk membuka hasilnya atau buka tab **Riwayat** untuk melihat semua pencarian.
 
 Logo hitam-putih ada di bilah navigasi dan ikon Windows. Tekan logo untuk kembali ke pencarian. Gambar piringan hitam menandai lagu tanpa sampul. Buka **Kecocokan metadata** di bawah baris unduhan untuk melihat alasan pemilihan lagu.
 

@@ -430,7 +430,7 @@ def main():
     app=App(profile,Path.cwd()/'test-downloads' if testing else None)
     logo='data:image/png;base64,'+base64.b64encode((ROOT/'logo.png').read_bytes()).decode('ascii')
     html=(ROOT/'index.html').read_text('utf8').replace('src="logo.png"','src="'+logo+'"')
-    win=webview.create_window('OtoSearch 2.3.2',html=html,js_api=app,width=1120,height=775,
+    win=webview.create_window('OtoSearch 2.3.3',html=html,js_api=app,width=1120,height=775,
          min_size=(780,580),background_color='#0c0c0c',text_select=True,zoomable=True,hidden=testing)
     win.events.before_show+=lambda:dark_caption(win.native)
     win.events.loaded+=app._warm
